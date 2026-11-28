@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0284c7">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="おまかせケアログ">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230284c7'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='64'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230284c7'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='64'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E">
+    <title>おまかせケアログ（右腕くんシリーズ２）</title>
+    <style>
+        :root {
+            --primary: #0284c7;
+            --primary-hover: #0369a1;
+            --primary-light: #e0f2fe;
+            --secondary: #059669;
+            --secondary-hover: #047857;
+            --secondary-light: #d1fae5;
+            --accent: #4f46e5;
+            --accent-hover: #4338ca;
+            --danger: #dc2626;
+            --bg-color: #f1f5f9;
+            --surface: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --border: #cbd5e1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 16px;
+            padding-bottom: 60px;
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            background: var(--surface);
+            padding: 24px;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .title-group h1 {
+            font-size: 1.45rem;
+            color: var(--primary);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        .title-group p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        /* Step Sections */
+        .step-section {
+            margin-bottom: 24px;
+            padding: 20px;
+            background-color: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            position: relative;
+        }
+
+        .step-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .step-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .step-badge {
+            background-color: var(--primary);
+            color: #fff;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+
+        /* Textarea */
+        textarea {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            resize: vertical;
+            font-size: 1rem;
+            line-height: 1.65;
+            background-color: #ffffff;
+            color: var(--text-main);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
+        }
+
+        .recording-active-box {
+            border-color: #ef4444 !important;
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2) !important;
+            background-color: #fffafa !important;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 9px 15px;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-decoration: none;
+            user-select: none;
+        }
+
+        .btn:hover { transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-primary:hover { background-color: var(--primary-hover); }
+
+        .btn-recording {
+            background-color: var(--danger);
+            color: white;
+            animation: pulse-rec 1.5s infinite;
+        }
+
+        @keyframes pulse-rec {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.5); }
+            50% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
+        }
+
+        .btn-secondary { background-color: var(--secondary); color: white; }
+        .btn-secondary:hover { background-color: var(--secondary-hover); }
+
+        .btn-accent { background-color: var(--accent); color: white; }
+        .btn-accent:hover { background-color: var(--accent-hover); }
+
+        .btn-outline {
+            background-color: #ffffff;
+            border-color: var(--border);
+            color: var(--text-main);
+        }
+        .btn-outline:hover { background-color: #f1f5f9; }
+
+        .btn-guide {
+            background-color: #fef3c7;
+            border: 1px solid #f59e0b;
+            color: #92400e;
+        }
+        .btn-guide:hover { background-color: #fde68a; }
+
+        .btn-small { padding: 6px 12px; font-size: 0.84rem; }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .step1-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        /* Format Buttons Grid */
+        .format-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+        @media (min-width: 768px) {
+            .format-buttons { grid-template-columns: repeat(4, 1fr); }
+        }
+
+        .format-btn {
+            padding: 16px 12px;
+            font-size: 1.05rem;
+            background: linear-gradient(135deg, #0284c7, #2563eb);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+            box-shadow: 0 3px 6px rgba(37, 99, 235, 0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+        .format-btn span.sub {
+            font-size: 0.75rem;
+            font-weight: 400;
+            opacity: 0.9;
+        }
+        .format-btn:hover {
+            opacity: 0.95;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(37, 99, 235, 0.25);
+        }
+
+        .mode-switch-label {
+            font-size: 0.88rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            background: #ffffff;
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            user-select: none;
+        }
+
+        /* Output Grid */
+        .output-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+        @media (max-width: 768px) {
+            .output-grid { grid-template-columns: 1fr; }
+        }
+
+        .output-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .output-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .output-title {
+            font-weight: 700;
+            font-size: 0.98rem;
+            color: var(--primary);
+        }
+
+        .output-actions {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+        }
+
+        input[type="file"] { display: none; }
+
+        /* Modal for AI Settings */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9000;
+            padding: 16px;
+        }
+        .modal-backdrop.active { display: flex; }
+        .modal-box {
+            background: #fff;
+            max-width: 480px;
+            width: 100%;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+        }
+
+        /* ==========================================
+           Coach Mark (Guided Tour) Styles
+           ========================================== */
+        .tour-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.65);
+            z-index: 9990;
+            display: none;
+            transition: opacity 0.25s ease;
+        }
+        .tour-overlay.active {
+            display: block;
+        }
+
+        .tour-spotlight {
+            position: fixed;
+            z-index: 9995;
+            border-radius: 12px;
+            box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.68), 0 0 0 4px #f59e0b, 0 0 20px rgba(245, 158, 11, 0.6);
+            pointer-events: none;
+            transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+            display: none;
+        }
+        .tour-spotlight.active {
+            display: block;
+        }
+
+        .tour-tooltip {
+            position: fixed;
+            z-index: 9999;
+            background: #ffffff;
+            color: var(--text-main);
+            width: min(400px, calc(100vw - 24px));
+            max-width: 400px;
+            border-radius: 14px;
+            padding: 20px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+            border: 2px solid #f59e0b;
+            display: none;
+            transition: top 0.3s ease, left 0.3s ease;
+        }
+        .tour-tooltip.active {
+            display: block;
+        }
+
+        .tour-tooltip-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .tour-step-badge {
+            background: #fef3c7;
+            color: #b45309;
+            font-weight: 800;
+            font-size: 0.78rem;
+            padding: 3px 10px;
+            border-radius: 999px;
+            border: 1px solid #f59e0b;
+        }
+
+        .tour-close-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.82rem;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 6px;
+        }
+        .tour-close-btn:hover { background: #f1f5f9; }
+
+        .tour-tooltip-title {
+            font-size: 1.08rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+
+        .tour-tooltip-desc {
+            font-size: 0.92rem;
+            color: #334155;
+            line-height: 1.65;
+            margin-bottom: 16px;
+            white-space: pre-line;
+        }
+
+        .tour-tooltip-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 12px;
+        }
+
+        .tour-dots {
+            display: flex;
+            gap: 5px;
+        }
+        .tour-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #cbd5e1;
+        }
+        .tour-dot.current {
+            background: #f59e0b;
+            width: 18px;
+            border-radius: 6px;
+        }
+
+        /* Smartphone Optimization */
+        @media (max-width: 600px) {
+            body {
+                padding: 8px;
+                padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+            }
+            .container {
+                padding: 14px;
+                border-radius: 12px;
+            }
+            header {
+                margin-bottom: 16px;
+                padding-bottom: 12px;
+            }
+            .title-group h1 {
+                font-size: 1.2rem;
+            }
+            .step-section {
+                padding: 14px;
+                margin-bottom: 16px;
+            }
+            .step-title {
+                font-size: 1rem;
+            }
+            .btn-group {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+            }
+            .btn {
+                min-height: 44px;
+                padding: 10px 10px;
+                font-size: 0.88rem;
+            }
+            .btn-small {
+                min-height: 38px;
+                padding: 6px 10px;
+                font-size: 0.82rem;
+            }
+            textarea, input[type="password"], input[type="text"] {
+                font-size: 16px; /* Prevents iOS Safari auto-zoom */
+            }
+            .format-btn {
+                padding: 14px 8px;
+                font-size: 0.98rem;
+            }
+            .output-card {
+                padding: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="title-group">
+            <h1>おまかせケアログ（右腕くんシリーズ２）</h1>
+            <p>音声・メモから介護記録を2パターン自動成形＆介護ソフトへワンタッチコピー</p>
+        </div>
+        <div class="header-actions">
+            <button type="button" class="btn btn-guide btn-small" onclick="window.startTour()">❓ 使い方ガイド</button>
+            <button type="button" class="btn btn-outline btn-small" onclick="window.openSettingsModal()">⚙️ AI設定</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- STEP 1: 入力 -->
+        <section class="step-section" id="step1">
+            <div class="step-header">
+                <div class="step-title">
+                    <span class="step-badge">STEP 1</span>
+                    <span>記録の元になる情報を入力（話す・貼る・読み込む）</span>
+                </div>
+                <span id="recording-status" style="font-size: 0.85rem; color: #dc2626; font-weight: bold; display: none;">🔴 音声認識中...そのままお話しください</span>
+            </div>
+            
+            <div class="btn-group" id="tour-step1-inputs">
+                <button type="button" id="mic-btn" class="btn btn-primary" onclick="window.toggleSpeechRecognition()">🎤 音声入力スタート</button>
+                <label class="btn btn-outline">
+                    📁 音声ファイル読込
+                    <input type="file" id="audio-file-input" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm" onchange="window.handleAudioFile(event)">
+                </label>
+                <button type="button" class="btn btn-outline" onclick="window.pasteFromClipboard()">📋 Keep・メモ貼付</button>
+                <label class="btn btn-outline">
+                    📄 テキスト読込
+                    <input type="file" id="text-file-input" accept=".txt,.md,.csv,.json,.html" onchange="window.handleTextFile(event)">
+                </label>
+            </div>
+            
+            <textarea id="raw-input" rows="6" placeholder="ここに話した内容やメモがリアルタイムで入力されます。
+（例：血圧132の78、脈拍68。今日は表情が明るく、デイサービスでの入浴も気持ちよかったと話されていた。ご家族より来週のショートステイ利用について確認あり。）"></textarea>
+            
+            <div class="step1-footer">
+                <div>
+                    <span id="autosave-notice" style="font-size: 0.82rem; color: var(--secondary); font-weight: 600; display: none;">✓ 自動保存しました</span>
+                </div>
+                <div id="tour-step1-actions" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" id="sample-btn" class="btn btn-outline btn-small" onclick="window.insertSample()">📝 サンプル入力</button>
+                    <button type="button" id="clear-btn" class="btn btn-outline btn-small" onclick="window.clearInput()">🗑️ クリア</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 2: 成形 -->
+        <section class="step-section" id="step2">
+            <div class="step-header">
+                <div class="step-title">
+                    <span class="step-badge">STEP 2</span>
+                    <span>記録の種類を選んで自動成形（2パターン同時作成）</span>
+                </div>
+                <label id="tour-step2-mode" class="mode-switch-label" title="オンの時はネット通信を使わず待ち時間0秒で即座に成形します">
+                    <input type="checkbox" id="local-mode-toggle" checked="">
+                    <span>⚡ ローカル即時モード(ネット不要)</span>
+                </label>
+            </div>
+            
+            <div class="format-buttons" id="tour-step2-buttons">
+                <button type="button" class="format-btn" onclick="window.formatText('支援経過記録')">
+                    <span>支援経過記録</span>
+                    <span class="sub">訪問・連絡・調整</span>
+                </button>
+                <button type="button" class="format-btn" onclick="window.formatText('モニタリング')">
+                    <span>モニタリング</span>
+                    <span class="sub">実施状況・目標評価</span>
+                </button>
+                <button type="button" class="format-btn" onclick="window.formatText('担当者会議録')">
+                    <span>担当者会議録</span>
+                    <span class="sub">検討内容・方針共有</span>
+                </button>
+                <button type="button" class="format-btn" onclick="window.formatText('その他テキスト')">
+                    <span>その他テキスト</span>
+                    <span class="sub">連絡票・報告書・汎用</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- STEP 3: 出力 -->
+        <section class="step-section" id="step3">
+            <div class="step-header">
+                <div class="step-title">
+                    <span class="step-badge">STEP 3</span>
+                    <span>介護ソフトへワンタッチコピー・USB保存</span>
+                </div>
+                <button type="button" class="btn btn-outline btn-small" onclick="window.clearResults()">🧹 結果をクリア</button>
+            </div>
+            
+            <div class="output-grid" id="tour-step3-outputs">
+                <!-- Pattern 1 -->
+                <div class="output-card">
+                    <div class="output-header">
+                        <span class="output-title">パターン1：項目付き形式（箇条書き）</span>
+                        <span style="font-size: 0.78rem; color: var(--text-muted);">【】見出し＋箇条書き</span>
+                    </div>
+                    <textarea id="out-pattern1" rows="9" placeholder="STEP 2のボタンを押すと、ここに【見出し】と「・」箇条書きで整理された文章が表示されます。直接編集も可能です。"></textarea>
+                    <div class="output-actions">
+                        <button type="button" class="btn btn-secondary" onclick="window.copyText('out-pattern1')">📋 介護ソフトへワンタッチコピー</button>
+                        <button type="button" class="btn btn-outline btn-small" onclick="window.saveText('out-pattern1', '項目箇条書き')">💾 USB保存 (.txt)</button>
+                    </div>
+                </div>
+
+                <!-- Pattern 2 -->
+                <div class="output-card">
+                    <div class="output-header">
+                        <span class="output-title">パターン2：平文形式（自然な文章）</span>
+                        <span style="font-size: 0.78rem; color: var(--text-muted);">見出し・箇条書きなし</span>
+                    </div>
+                    <textarea id="out-pattern2" rows="9" placeholder="STEP 2のボタンを押すと、ここに見出しや箇条書き記号を含まない自然な文章（平文）が表示されます。直接編集も可能です。"></textarea>
+                    <div class="output-actions">
+                        <button type="button" class="btn btn-secondary" onclick="window.copyText('out-pattern2')">📋 介護ソフトへワンタッチコピー</button>
+                        <button type="button" class="btn btn-outline btn-small" onclick="window.saveText('out-pattern2', '平文')">💾 USB保存 (.txt)</button>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top: 14px; text-align: center;">
+                <button type="button" class="btn btn-outline btn-small" style="width: 100%; max-width: 420px;" onclick="window.saveBothPatterns()">💾 2パターンまとめてUSB用に保存 (.txt)</button>
+            </div>
+        </section>
+    </main>
+
+    <footer style="margin-top: 28px; padding-top: 14px; border-top: 1px dashed #e2e8f0; text-align: right;">
+        <button type="button" id="tour-header-save" onclick="window.downloadAppHtml()" style="background: transparent; border: 1px solid #e2e8f0; color: #94a3b8; font-size: 0.76rem; padding: 5px 10px; border-radius: 6px; cursor: pointer;">📥 オフライン用アプリ本体を保存 (.html)</button>
+    </footer>
+</div>
+
+<!-- AI設定モーダル -->
+<div class="modal-backdrop" id="settings-modal">
+    <div class="modal-box">
+        <h3 style="margin-bottom: 10px; font-size: 1.1rem;">⚙️ AI通信設定（任意）</h3>
+        <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;">
+            標準の「⚡ ローカル即時モード」はAPIキー不要・完全オフラインで動作します。保存したHTMLファイルから外部ブラウザでAI成形・音声ファイル文字起こしを使う場合のみ、Gemini APIキーを設定してください。
+        </p>
+        <input type="password" id="api-key-input" placeholder="AIzaSy..." style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 14px;">
+        <div style="display: flex; justify-content: flex-end; gap: 8px;">
+            <button type="button" class="btn btn-outline btn-small" onclick="window.closeSettingsModal()">閉じる</button>
+            <button type="button" class="btn btn-primary btn-small" onclick="window.saveApiKey()">保存する</button>
+        </div>
+    </div>
+</div>
+
+<!-- コーチマーク（ガイドツアー）オーバーレイ要素 -->
+<div id="tour-spotlight-container">
+    <div id="tour-spotlight" class="tour-spotlight" style="top: 246.312px; left: 53px; width: 823px; height: 59.5469px;"></div>
+    <div id="tour-tooltip" class="tour-tooltip" role="dialog" aria-modal="true" style="top: 317.859px; left: 61px;">
+        <div class="tour-tooltip-header">
+            <span id="tour-step-counter" class="tour-step-badge">ガイド 1 / 6</span>
+            <button type="button" class="tour-close-btn" onclick="window.endTour()">✕ スキップ</button>
+        </div>
+        <div id="tour-title" class="tour-tooltip-title">① 4つの方法でテキストを入力</div>
+        <div id="tour-desc" class="tour-tooltip-desc">・🎤 音声入力：話した言葉がリアルタイムで入力欄へ文字起こしされます。
+・📁 音声ファイル読込：録音データ(m4a/mp3等)から文字起こしします。
+・📋 Keep・メモ貼付：コピーしたメモをワンタッチで貼り付けます。
+・📄 テキスト読込：保存済みのファイル(.txt等)を取り込みます。
+
+💡オフライン等でマイクが反応しない時は：
+入力欄を選び、PCは「Win＋Hキー」、スマホはキーボードのマイクから直接音声入力できます。</div>
+        <div class="tour-tooltip-footer">
+            <div id="tour-dots" class="tour-dots"><span class="tour-dot current"></span><span class="tour-dot"></span><span class="tour-dot"></span><span class="tour-dot"></span><span class="tour-dot"></span><span class="tour-dot"></span></div>
+            <div style="display: flex; gap: 6px;">
+                <button type="button" id="tour-prev-btn" class="btn btn-outline btn-small" onclick="window.prevTourStep()" style="visibility: hidden;">◀ 前へ</button>
+                <button type="button" id="tour-next-btn" class="btn btn-primary btn-small" onclick="window.nextTourStep()">次へ ▶</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- JavaScript -->
+<!-- ========================================== -->
+<script>
+    const apiKey = ""; // Canvas runtime automatically injects if empty
+    const AUTOSAVE_KEY = 'carelog_migiude2_autosave';
+    const API_STORAGE_KEY = 'carelog_migiude2_apikey';
+    const TOUR_DONE_KEY = 'carelog_migiude2_tour_seen';
+
+    let currentRecordType = '支援経過記録';
+
+    // トースト通知（alert/confirmを使わない安全なメッセージ表示）
+    window.showMessage = function(msg) {
+        const existing = document.getElementById('carelog-toast');
+        if (existing) existing.remove();
+
+        const toast = document.createElement('div');
+        toast.id = 'carelog-toast';
+        toast.textContent = msg;
+        toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.92);color:#fff;padding:12px 22px;border-radius:8px;z-index:10000;box-shadow:0 6px 16px rgba(0,0,0,0.25);font-size:0.92rem;font-weight:600;white-space:pre-wrap;text-align:center;max-width:90vw;transition:opacity 0.3s;';
+        document.body.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            setTimeout(() => toast.remove(), 300);
+        }, 2600);
+    };
+
+    const rawInput = document.getElementById('raw-input');
+    const autosaveNotice = document.getElementById('autosave-notice');
+    const localModeToggle = document.getElementById('local-mode-toggle');
+    const micBtn = document.getElementById('mic-btn');
+    const recordingStatus = document.getElementById('recording-status');
+
+    // 1. オートセーブ読み込みと保存
+    try {
+        const saved = localStorage.getItem(AUTOSAVE_KEY);
+        if (saved) rawInput.value = saved;
+    } catch (e) {}
+
+    function saveAuto(val) {
+        try {
+            if (!val.trim()) {
+                localStorage.removeItem(AUTOSAVE_KEY);
+            } else {
+                localStorage.setItem(AUTOSAVE_KEY, val);
+            }
+            if (autosaveNotice) {
+                autosaveNotice.style.display = 'inline';
+                setTimeout(() => { autosaveNotice.style.display = 'none'; }, 1800);
+            }
+        } catch (e) {}
+    }
+
+    rawInput.addEventListener('input', () => {
+        if (!isRecording) {
+            baseTextBeforeSpeech = rawInput.value;
+        }
+        saveAuto(rawInput.value);
+    });
+
+    // 2. サンプル入力＆クリアボタン
+    window.insertSample = function() {
+        const sample = "本日午前10時に自宅訪問。血圧132の78、脈拍68で体調は安定している。本人は「デイサービスのお風呂が気持ちよくて楽しみ」と笑顔で話されていた。長女より「来月の連休中にショートステイを2泊3日で利用したい」との相談あり。空き状況を事業所に確認して折り返すことをお伝えした。";
+        rawInput.value = sample;
+        baseTextBeforeSpeech = sample;
+        saveAuto(sample);
+        window.showMessage("📝 サンプル文章を入力しました。STEP 2のボタンを押して成形をお試しください。");
+    };
+
+    window.clearInput = function() {
+        if (isRecording) stopSpeechRecognition();
+        rawInput.value = '';
+        baseTextBeforeSpeech = '';
+        try { localStorage.removeItem(AUTOSAVE_KEY); } catch (e) {}
+        window.clearResults(true);
+        window.showMessage("🗑️ 入力内容と出力結果をクリアしました。");
+    };
+
+    window.clearResults = function(silent) {
+        document.getElementById('out-pattern1').value = '';
+        document.getElementById('out-pattern2').value = '';
+        if (!silent) {
+            window.showMessage("🧹 STEP 3の出力結果をクリアしました。");
+        }
+    };
+
+    // 3. リアルタイム音声入力（編集画面に連動）
+    let recognition = null;
+    let isRecording = false;
+    let baseTextBeforeSpeech = '';
+
+    function initSpeech() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) return null;
+
+        const rec = new SpeechRecognition();
+        rec.lang = 'ja-JP';
+        rec.continuous = true;
+        rec.interimResults = true;
+
+        rec.onresult = (event) => {
+            let confirmedChunk = '';
+            let interimChunk = '';
+
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+                const transcript = event.results[i][0].transcript;
+                if (event.results[i].isFinal) {
+                    let clean = transcript.trim();
+                    if (clean && !/[。！？\n]$/.test(clean)) clean += '。';
+                    confirmedChunk += clean;
+                } else {
+                    interimChunk += transcript;
+                }
+            }
+
+            if (confirmedChunk) {
+                baseTextBeforeSpeech = baseTextBeforeSpeech
+                    ? baseTextBeforeSpeech.replace(/\s*$/, '') + (baseTextBeforeSpeech.endsWith('\n') ? '' : '\n') + confirmedChunk
+                    : confirmedChunk;
+            }
+
+            // 話している途中の文字も直接テキストエリア（編集画面）にリアルタイム連動表示
+            const previewText = interimChunk ? (baseTextBeforeSpeech ? baseTextBeforeSpeech + interimChunk : interimChunk) : baseTextBeforeSpeech;
+            rawInput.value = previewText;
+            rawInput.scrollTop = rawInput.scrollHeight;
+            saveAuto(baseTextBeforeSpeech);
+        };
+
+        rec.onerror = (event) => {
+            stopSpeechRecognition();
+            if (event.error === 'not-allowed') {
+                window.showMessage("マイクの使用が許可されていません。ブラウザのマイク設定を許可してください。");
+            } else {
+                window.showMessage("音声認識を停止しました（" + event.error + "）");
+            }
+        };
+
+        rec.onend = () => {
+            if (isRecording) {
+                stopSpeechRecognition();
+            }
+        };
+
+        return rec;
+    }
+
+    window.toggleSpeechRecognition = function() {
+        if (isRecording) {
+            stopSpeechRecognition();
+            window.showMessage("⏹ 音声入力を停止しました。");
+        } else {
+            startSpeechRecognition();
+        }
+    };
+
+    function startSpeechRecognition() {
+        if (!window.isSecureContext && location.protocol === 'file:') {
+            window.showMessage("ローカルファイル起動ではブラウザ制限によりマイクボタンが使えない場合があります。\n入力欄をタップし、スマホのキーボードの「🎤マイク」から音声入力してください。");
+        }
+        if (!recognition) recognition = initSpeech();
+        if (!recognition) {
+            window.showMessage("このブラウザは音声認識ボタンに未対応です。\nSafari / Chromeで開くか、スマホのキーボードの「🎤マイク」から音声入力してください。");
+            return;
+        }
+        try {
+            baseTextBeforeSpeech = rawInput.value.trim();
+            recognition.start();
+            isRecording = true;
+            micBtn.innerHTML = '⏹ 音声入力ストップ';
+            micBtn.className = 'btn btn-recording';
+            rawInput.classList.add('recording-active-box');
+            recordingStatus.style.display = 'inline';
+        } catch (e) {
+            stopSpeechRecognition();
+            window.showMessage("音声入力を開始できませんでした。入力欄をタップしてキーボードの「🎤マイク」をお試しください。");
+        }
+    }
+
+    function stopSpeechRecognition() {
+        isRecording = false;
+        if (recognition) {
+            try { recognition.stop(); } catch (e) {}
+        }
+        micBtn.innerHTML = '🎤 音声入力スタート';
+        micBtn.className = 'btn btn-primary';
+        rawInput.classList.remove('recording-active-box');
+        recordingStatus.style.display = 'none';
+    }
+
+    // 4. 音声ファイル読込 / Keep貼付 / テキストファイル読込
+    function getActiveApiKey() {
+        try {
+            const custom = localStorage.getItem(API_STORAGE_KEY);
+            if (custom && custom.trim()) return custom.trim();
+        } catch (e) {}
+        return apiKey;
+    }
+
+    window.handleAudioFile = async function(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        event.target.value = '';
+
+        if (!navigator.onLine) {
+            window.showMessage("音声ファイルのAI文字起こしにはインターネット接続が必要です。");
+            return;
+        }
+
+        window.showMessage(`🎵 「${file.name}」の文字起こしを開始しています...`);
+        try {
+            const base64Data = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result.split(',')[1]);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+
+            const key = getActiveApiKey();
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${key}`;
+            const payload = {
+                contents: [{
+                    role: "user",
+                    parts: [
+                        { text: "この音声ファイルの内容を日本語で正確に文字起こししてください。句読点（、。）を適切に補い、聞き取った内容のみを出力してください。" },
+                        { inlineData: { mimeType: file.type || "audio/mp4", data: base64Data } }
+                    ]
+                }]
+            };
+
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            const transcript = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (transcript) {
+                rawInput.value = (rawInput.value.trim() ? rawInput.value.trim() + '\n' : '') + transcript.trim();
+                baseTextBeforeSpeech = rawInput.value;
+                saveAuto(rawInput.value);
+                window.showMessage("✅ 音声ファイルの文字起こしが完了しました！");
+            } else {
+                window.showMessage("音声の文字起こし結果を取得できませんでした。");
+            }
+        } catch (err) {
+            window.showMessage("音声ファイルの処理中に通信エラーが発生しました。AI設定のAPIキーや通信状況をご確認ください。");
+        }
+    };
+
+    window.pasteFromClipboard = async function() {
+        try {
+            const text = await navigator.clipboard.readText();
+            if (text && text.trim()) {
+                rawInput.value = (rawInput.value.trim() ? rawInput.value.trim() + '\n' : '') + text.trim();
+                baseTextBeforeSpeech = rawInput.value;
+                saveAuto(rawInput.value);
+                window.showMessage("📋 コピーしていたメモを貼り付けました。");
+            } else {
+                window.showMessage("クリップボードにテキストがありません。");
+            }
+        } catch (e) {
+            rawInput.focus();
+            window.showMessage("ブラウザの保護機能により自動貼付が制限されました。入力欄で「Ctrl + V」または長押し「貼り付け」を行ってください。");
+        }
+    };
+
+    window.handleTextFile = function(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            let content = e.target.result || '';
+            if (file.name.endsWith('.html')) {
+                const tmp = document.createElement('div');
+                tmp.innerHTML = content;
+                content = tmp.innerText || tmp.textContent || '';
+            }
+            rawInput.value = (rawInput.value.trim() ? rawInput.value.trim() + '\n' : '') + content.trim();
+            baseTextBeforeSpeech = rawInput.value;
+            saveAuto(rawInput.value);
+            window.showMessage(`📄 「${file.name}」を読み込みました。`);
+        };
+        reader.readAsText(file, 'UTF-8');
+        event.target.value = '';
+    };
+
+    // テキストエリアへのドラッグ＆ドロップ対応（音声・テキストファイル両方に対応）
+    rawInput.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        rawInput.style.borderColor = '#0284c7';
+    });
+    rawInput.addEventListener('dragleave', () => {
+        rawInput.style.borderColor = '';
+    });
+    rawInput.addEventListener('drop', (e) => {
+        rawInput.style.borderColor = '';
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            e.preventDefault();
+            const file = e.dataTransfer.files[0];
+            if (file.type.startsWith('audio/') || /\.(m4a|mp3|wav|ogg|webm)$/i.test(file.name)) {
+                window.handleAudioFile({ target: { files: [file], value: '' } });
+            } else {
+                window.handleTextFile({ target: { files: [file], value: '' } });
+            }
+        }
+    });
+
+    // 5. 文章成形エンジン（ローカル即時モード ＆ AI高精度モード）
+    function toPoliteCareSentence(str) {
+        let s = str.trim().replace(/^[・\-*●▪\s]+/, '');
+        if (!s) return '';
+        s = s
+            .replace(/言っていた|話していた|言ってた/g, '話されていた')
+            .replace(/とのことだ/g, 'とのこと')
+            .replace(/元気そう/g, '活気があり体調良好な様子')
+            .replace(/だった$/g, 'であった');
+        if (!/[。！？）\)]$/.test(s)) s += '。';
+        return s;
+    }
+
+    function buildLocalDualPatterns(rawText, typeStr) {
+        const sentences = rawText
+            .split(/[。\n]+/)
+            .map(s => toPoliteCareSentence(s))
+            .filter(Boolean);
+
+        // パターン2：どの種類でも見出し・箇条書き記号を一切使わない自然な平文
+        const pattern2 = sentences.join('');
+
+        // パターン1：目的別の【見出し】＋「・」箇条書き
+        const stateList = [];
+        const voiceList = [];
+        const actionList = [];
+
+        sentences.forEach(s => {
+            if (/「.*」|話され|希望|要望|意向|相談|とのお話し|とのこと|家族|長女|長男|妻|夫|本人/.test(s)) {
+                voiceList.push(s);
+            } else if (/確認|調整|予定|連絡|報告|対応|継続|訪問|様子観察|お伝え/.test(s)) {
+                actionList.push(s);
+            } else {
+                stateList.push(s);
+            }
+        });
+
+        let h1 = '【状況・心身の状態】';
+        let h2 = '【本人・家族の意向・発言】';
+        let h3 = '【対応・今後の方針】';
+
+        if (typeStr === 'モニタリング') {
+            h1 = '【サービス実施状況・心身の状態】';
+            h2 = '【本人・家族の満足度・意向】';
+            h3 = '【目標達成度・今後の課題】';
+        } else if (typeStr === '担当者会議録') {
+            h1 = '【現状・検討した課題】';
+            h2 = '【本人・家族の意向】';
+            h3 = '【決定した支援方針・役割分担】';
+        } else if (typeStr === 'その他テキスト') {
+            h1 = '【状況・経過】';
+            h2 = '【意向・共有事項】';
+            h3 = '【今後の対応・連絡事項】';
+        }
+
+        const blocks = [];
+        if (stateList.length > 0) {
+            blocks.push(h1 + '\n' + stateList.map(line => '・' + line).join('\n'));
+        }
+        if (voiceList.length > 0) {
+            blocks.push(h2 + '\n' + voiceList.map(line => '・' + line).join('\n'));
+        }
+        if (actionList.length > 0) {
+            blocks.push(h3 + '\n' + actionList.map(line => '・' + line).join('\n'));
+        }
+
+        // 万が一1つのカテゴリにしか入らなかった場合でも見やすく箇条書き化
+        if (blocks.length === 0) {
+            blocks.push(`【${typeStr}】\n` + sentences.map(line => '・' + line).join('\n'));
+        }
+
+        const pattern1 = blocks.join('\n\n');
+        return { pattern1, pattern2 };
+    }
+
+    window.formatText = async function(typeStr) {
+        const text = rawInput.value.trim();
+        if (!text) {
+            window.showMessage("STEP 1に記録の元になるテキストを入力してください。");
+            return;
+        }
+
+        currentRecordType = typeStr;
+        const out1 = document.getElementById('out-pattern1');
+        const out2 = document.getElementById('out-pattern2');
+
+        // ローカル即時モード（またはオフライン時）は0秒で即座に成形
+        if (localModeToggle.checked || !navigator.onLine) {
+            const res = buildLocalDualPatterns(text, typeStr);
+            out1.value = res.pattern1;
+            out2.value = res.pattern2;
+            window.showMessage(`✨ 「${typeStr}」の2パターン（箇条書き・平文）を作成しました！`);
+            return;
+        }
+
+        // AI高精度モード
+        out1.value = "AIで成形中です...";
+        out2.value = "AIで成形中です...";
+
+        try {
+            const key = getActiveApiKey();
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${key}`;
+            const prompt = `あなたは経験豊富な介護支援専門員（ケアマネジャー）の記録作成アシスタントです。
+以下の入力メモを元に、「${typeStr}」として介護ソフトや書類にそのまま貼り付けられる専門的で簡潔な文章を2パターン作成してください。
+
+【厳守ルール】
+1. pattern1（項目付き・箇条書き形式）：
+   - 【】で囲んだ適切な見出しを付け、各項目は必ず改行して行頭に「・」を付けた箇条書きにすること。
+2. pattern2（平文形式）：
+   - 【】の見出しや「・」などの箇条書き記号を一切使わず、自然な一続きの文章（段落）としてまとめること。
+3. マークダウン記号（* や # など）は絶対に使わないこと。
+
+【入力メモ】
+${text}`;
+
+            const payload = {
+                contents: [{ role: "user", parts: [{ text: prompt }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            pattern1: { type: "STRING" },
+                            pattern2: { type: "STRING" }
+                        },
+                        propertyOrdering: ["pattern1", "pattern2"]
+                    }
+                }
+            };
+
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const result = await response.json();
+            const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (jsonText) {
+                const parsed = JSON.parse(jsonText);
+                out1.value = (parsed.pattern1 || '').trim();
+                out2.value = (parsed.pattern2 || '').replace(/【[^】]+】/g, '').replace(/^[・\-*●▪\s]+/gm, '').replace(/\n+/g, '').trim();
+                window.showMessage(`✨ AIが「${typeStr}」の2パターンを作成しました！`);
+                return;
+            }
+            throw new Error("Empty AI response");
+        } catch (err) {
+            // AI通信失敗時はローカル成形へ自動フォールバック
+            const fallback = buildLocalDualPatterns(text, typeStr);
+            out1.value = fallback.pattern1;
+            out2.value = fallback.pattern2;
+            window.showMessage("通信エラーのため、内蔵のローカル即時モードで2パターンを作成しました。");
+        }
+    };
+
+    // 6. ワンタッチコピー＆USB用ファイル保存（BOM付きUTF-8 + CRLF）
+    window.copyText = async function(elementId) {
+        const textarea = document.getElementById(elementId);
+        if (!textarea || !textarea.value.trim() || textarea.value.includes("成形中です")) {
+            window.showMessage("コピーする文章がまだ作成されていません。STEP 2のボタンを押してください。");
+            return;
+        }
+        const textToCopy = textarea.value;
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(textToCopy);
+                window.showMessage("📋 コピーしました！介護ソフトやメモに貼り付けてください。");
+                return;
+            }
+        } catch (e) {}
+
+        // フォールバック（非HTTPS・一部スマホブラウザ向け）
+        try {
+            textarea.focus();
+            textarea.select();
+            textarea.setSelectionRange(0, textToCopy.length);
+            const ok = document.execCommand('copy');
+            if (ok) {
+                window.showMessage("📋 コピーしました！介護ソフトやメモに貼り付けてください。");
+                return;
+            }
+        } catch (e) {}
+        window.showMessage("コピーに失敗しました。枠内の文章を長押ししてコピーしてください。");
+    };
+
+    function downloadTxtFile(content, filename) {
+        const crlfContent = content.replace(/\r?\n/g, '\r\n');
+        const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
+        const blob = new Blob([bom, crlfContent], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    window.saveText = function(elementId, suffix) {
+        const val = document.getElementById(elementId).value.trim();
+        if (!val) {
+            window.showMessage("保存する文章がありません。");
+            return;
+        }
+        const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        downloadTxtFile(val, `${currentRecordType}_${suffix}_${dateStr}.txt`);
+        window.showMessage("💾 USBメモリ・PC移行用のテキストファイル(.txt)を保存しました。");
+    };
+
+    window.saveBothPatterns = function() {
+        const v1 = document.getElementById('out-pattern1').value.trim();
+        const v2 = document.getElementById('out-pattern2').value.trim();
+        if (!v1 && !v2) {
+            window.showMessage("保存する文章がありません。STEP 2で成形してください。");
+            return;
+        }
+        const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        const combined = `■ ${currentRecordType}（パターン1：項目・箇条書き）\n${v1}\n\n----------------------------------------\n\n■ ${currentRecordType}（パターン2：平文・自然な文章）\n${v2}\n`;
+        downloadTxtFile(combined, `${currentRecordType}_2パターン一括_${dateStr}.txt`);
+        window.showMessage("💾 2パターンまとめたテキストファイル(.txt)を保存しました。");
+    };
+
+    // 7. アプリ本体をクリーンな単体HTMLとして保存
+    window.downloadAppHtml = function() {
+        const clone = document.documentElement.cloneNode(true);
+        clone.querySelectorAll('[data-bard-client-injected="true"]').forEach(el => el.remove());
+        const toast = clone.querySelector('#carelog-toast');
+        if (toast) toast.remove();
+        const modal = clone.querySelector('#settings-modal');
+        if (modal) modal.classList.remove('active');
+
+        const rawEl = clone.querySelector('#raw-input');
+        const out1El = clone.querySelector('#out-pattern1');
+        const out2El = clone.querySelector('#out-pattern2');
+        if (rawEl) rawEl.textContent = '';
+        if (out1El) out1El.textContent = '';
+        if (out2El) out2El.textContent = '';
+
+        // ツアー表示中だった場合は閉じた状態で保存
+        const spotlight = clone.querySelector('#tour-spotlight');
+        const tooltip = clone.querySelector('#tour-tooltip');
+        if (spotlight) spotlight.className = 'tour-spotlight';
+        if (tooltip) tooltip.className = 'tour-tooltip';
+
+        const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'おまかせケアログ（右腕くんシリーズ２）.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        window.showMessage("📥 アプリ本体(.html)を保存しました。USBメモリやPCのデスクトップに置いてオフラインでも使用できます。");
+    };
+
+    // 8. AI設定モーダル
+    window.openSettingsModal = function() {
+        try {
+            document.getElementById('api-key-input').value = localStorage.getItem(API_STORAGE_KEY) || '';
+        } catch (e) {}
+        document.getElementById('settings-modal').classList.add('active');
+    };
+
+    window.closeSettingsModal = function() {
+        document.getElementById('settings-modal').classList.remove('active');
+    };
+
+    window.saveApiKey = function() {
+        const val = document.getElementById('api-key-input').value.trim();
+        try {
+            if (val) localStorage.setItem(API_STORAGE_KEY, val);
+            else localStorage.removeItem(API_STORAGE_KEY);
+        } catch (e) {}
+        window.closeSettingsModal();
+        window.showMessage("⚙️ AI通信設定を保存しました。");
+    };
+
+    // ==========================================
+    // 9. コーチマーク（ステップ式ガイドツアー）実装
+    // ==========================================
+    const tourSteps = [
+        {
+            targetId: 'tour-step1-inputs',
+            title: '① 4つの方法でテキストを入力',
+            desc: '・🎤 音声入力：話した言葉がリアルタイムで入力欄へ文字起こしされます。\n・📁 音声ファイル読込：録音データ(m4a/mp3等)から文字起こしします。\n・📋 Keep・メモ貼付：コピーしたメモをワンタッチで貼り付けます。\n・📄 テキスト読込：保存済みのファイル(.txt等)を取り込みます。\n\n💡オフライン等でマイクが反応しない時は：\n入力欄を選び、PCは「Win＋Hキー」、スマホはキーボードのマイクから直接音声入力できます。'
+        },
+        {
+            targetId: 'tour-step1-actions',
+            title: '② サンプル入力＆クリアボタン',
+            desc: '初めて操作を試すときは「📝 サンプル入力」を押すとテスト用の訪問メモが入ります。内容を消して最初からやり直すときは「🗑️ クリア」を押してください。'
+        },
+        {
+            targetId: 'tour-step2-buttons',
+            title: '③ 記録の種類を選んで自動成形',
+            desc: '「支援経過記録」「モニタリング」「担当者会議録」「その他テキスト」の4つから選ぶだけで、書類に合わせた構成へ自動的に整理されます。'
+        },
+        {
+            targetId: 'tour-step2-mode',
+            title: '④ ローカル即時モード（ネット不要）',
+            desc: 'チェックが入っている時は、インターネット通信を使わず待ち時間0秒で即座に成形します。オフラインの業務用PCでもエラーなく確実に動作します。'
+        },
+        {
+            targetId: 'tour-step3-outputs',
+            title: '⑤ 2パターン同時生成＆ワンタッチコピー',
+            desc: '「項目付き形式（箇条書き）」と「平文形式（文章のみ）」が同時に作られます。「📋 介護ソフトへワンタッチコピー」でそのまま貼り付けられるほか、「💾 USB保存(.txt)」でスマホからUSBメモリ経由でPCへ移すことも可能です。'
+        },
+        {
+            targetId: 'tour-header-save',
+            title: '⑥ アプリ本体を保存してオフライン活用',
+            desc: '画面一番下の目立たないボタンから、アプリ自体を1つのHTMLファイルとして保存できます。USBメモリや業務用PCにコピーしておけば、いつでもオフライン環境で起動できます。'
+        }
+    ];
+
+    let currentTourIndex = 0;
+    let isTourActive = false;
+
+    const spotlightEl = document.getElementById('tour-spotlight');
+    const tooltipEl = document.getElementById('tour-tooltip');
+    const stepCounterEl = document.getElementById('tour-step-counter');
+    const tourTitleEl = document.getElementById('tour-title');
+    const tourDescEl = document.getElementById('tour-desc');
+    const tourDotsEl = document.getElementById('tour-dots');
+    const tourPrevBtn = document.getElementById('tour-prev-btn');
+    const tourNextBtn = document.getElementById('tour-next-btn');
+
+    function positionTourElements() {
+        if (!isTourActive) return;
+        const step = tourSteps[currentTourIndex];
+        const target = document.getElementById(step.targetId);
+        if (!target) return;
+
+        const rect = target.getBoundingClientRect();
+        const pad = 8;
+
+        // スポットライト枠の配置
+        spotlightEl.style.top = `${Math.max(4, rect.top - pad)}px`;
+        spotlightEl.style.left = `${Math.max(4, rect.left - pad)}px`;
+        spotlightEl.style.width = `${Math.min(window.innerWidth - 8, rect.width + pad * 2)}px`;
+        spotlightEl.style.height = `${rect.height + pad * 2}px`;
+
+        // ツールチップの位置計算（画面内に収まるよう自動調整）
+        const tooltipWidth = tooltipEl.offsetWidth || 350;
+        const tooltipHeight = tooltipEl.offsetHeight || 200;
+        const viewportW = window.innerWidth;
+        const viewportH = window.innerHeight;
+
+        let topPos = rect.bottom + pad + 12;
+        if (topPos + tooltipHeight > viewportH - 12) {
+            topPos = rect.top - pad - tooltipHeight - 12;
+        }
+        if (topPos < 12) {
+            topPos = Math.max(12, Math.min(viewportH - tooltipHeight - 12, rect.top + 12));
+        }
+
+        let leftPos = rect.left;
+        if (leftPos + tooltipWidth > viewportW - 12) {
+            leftPos = viewportW - tooltipWidth - 12;
+        }
+        if (leftPos < 12) leftPos = 12;
+
+        tooltipEl.style.top = `${topPos}px`;
+        tooltipEl.style.left = `${leftPos}px`;
+    }
+
+    function renderTourStep() {
+        const step = tourSteps[currentTourIndex];
+        const target = document.getElementById(step.targetId);
+        if (!target) return;
+
+        stepCounterEl.textContent = `ガイド ${currentTourIndex + 1} / ${tourSteps.length}`;
+        tourTitleEl.textContent = step.title;
+        tourDescEl.textContent = step.desc;
+
+        // ドットインジケーターの更新
+        tourDotsEl.innerHTML = '';
+        tourSteps.forEach((_, idx) => {
+            const dot = document.createElement('span');
+            dot.className = 'tour-dot' + (idx === currentTourIndex ? ' current' : '');
+            tourDotsEl.appendChild(dot);
+        });
+
+        tourPrevBtn.style.visibility = currentTourIndex === 0 ? 'hidden' : 'visible';
+        tourNextBtn.textContent = currentTourIndex === tourSteps.length - 1 ? '完了 ✨' : '次へ ▶';
+
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(positionTourElements, 260);
+        positionTourElements();
+    }
+
+    window.startTour = function() {
+        currentTourIndex = 0;
+        isTourActive = true;
+        spotlightEl.classList.add('active');
+        tooltipEl.classList.add('active');
+        renderTourStep();
+    };
+
+    window.nextTourStep = function() {
+        if (currentTourIndex < tourSteps.length - 1) {
+            currentTourIndex++;
+            renderTourStep();
+        } else {
+            window.endTour(true);
+        }
+    };
+
+    window.prevTourStep = function() {
+        if (currentTourIndex > 0) {
+            currentTourIndex--;
+            renderTourStep();
+        }
+    };
+
+    window.endTour = function(completed) {
+        isTourActive = false;
+        spotlightEl.classList.remove('active');
+        tooltipEl.classList.remove('active');
+        try {
+            localStorage.setItem(TOUR_DONE_KEY, '1');
+        } catch (e) {}
+        if (completed) {
+            window.showMessage("🎉 ガイドが完了しました！右上の「❓ 使い方ガイド」からいつでも再確認できます。");
+        }
+    };
+
+    window.addEventListener('resize', positionTourElements);
+    window.addEventListener('scroll', positionTourElements, { passive: true });
+    // 使い方ガイドは右上の「❓ 使い方ガイド」ボタン押下時のみ表示する
+</script>
+
+</body></html>
