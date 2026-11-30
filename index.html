@@ -802,9 +802,9 @@
                 <button type="button" class="btn btn-sync btn-sync-side mobile-only" onclick="window.openPairModal('client')">🔗 PCとリアルタイム連携</button>
             </div>
 
-            <div class="mic-hint">
-                <span class="pc-only-block">💡 マイクボタンが反応しない時は、下の枠をクリックして「Win＋Hキー」でも音声入力できます。</span>
-                <span class="mobile-only mobile-only-block">💡 マイクボタンが止まる時は、下の枠をタップしてキーボードの「🎤マイク」も使えます。</span>
+            <div class="mic-hint" style="background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 9px 12px; border-radius: 10px; font-weight: 600;">
+                <span class="pc-only-block">⭐ <strong>精度重視のおすすめ：</strong>下の枠をクリックして <strong>「Win＋Hキー」</strong> で話すと、誤変換が少なくきれいに文字起こしできます。</span>
+                <span class="mobile-only mobile-only-block">⭐ <strong>精度重視のおすすめ：</strong>下の枠をタップし、<strong>キーボードの「🎤マイク」</strong> で話すと誤変換が少なくなります（PC連携中もリアルタイムで届きます）。</span>
             </div>
 
             <textarea id="raw-input" rows="6" placeholder="ここに話した内容やメモがリアルタイムで入力されます。
@@ -851,6 +851,16 @@
                     <span>その他テキスト</span>
                     <span class="sub">連絡票・報告書</span>
                 </button>
+            </div>
+
+            <!-- 無料AI（Gemini）清書ボタン（API課金なし） -->
+            <div style="margin-top: 14px; padding-top: 14px; border-top: 1px dashed #cbd5e1; display: flex; flex-direction: column; gap: 6px; align-items: center;">
+                <button type="button" class="btn btn-full" onclick="window.openFreeGeminiPolish()" style="width: 100%; max-width: 520px; background: linear-gradient(90deg, #4f46e5 0%, #0284c7 100%); color: #fff; box-shadow: 0 3px 10px rgba(79, 70, 229, 0.25);">
+                    ✨ 無料AI（Gemini）で誤変換・文脈を清書する（コピーして開く）
+                </button>
+                <span style="font-size: 0.78rem; color: var(--text-muted); text-align: center;">
+                    💡 API課金なし・無料！開いたGeminiに「貼り付け」して送信するだけ（※氏名などの個人情報は伏せてください）
+                </span>
             </div>
         </section>
 
@@ -1143,14 +1153,15 @@
         }
     };
 
-    // 3. リアルタイム音声入力（無音で途切れにくい自動再開対応）
+    // 3. リアルタイム音声入力（履歴重複防止・出だし欠落防止・自動再開対応）
     let recognition = null;
     let isRecording = false;
     let manualStopRequested = false;
     let baseTextBeforeSpeech = '';
+    let lastInterimText = '';
     let restartAttempts = 0;
 
-    function initSpeech() {
+    function createFreshRecognition() {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognition) return null;
 
@@ -1158,41 +1169,68 @@
         rec.lang = 'ja-JP';
         rec.continuous = true;
         rec.interimResults = true;
+        rec.maxAlternatives = 1;
+
+        // このセッション内で確定済みのインデックスを追跡（過去の履歴が重複復活するのを防止）
+        let finalizedUpTo = -1;
+
+        rec.onstart = () => {
+            if (!isRecording) return;
+            recordingStatus.textContent = '⏳ マイク準備中...（まもなく話せます）';
+            recordingStatus.style.color = '#d97706';
+            recordingStatus.style.display = 'inline';
+        };
+
+        rec.onaudiostart = () => {
+            if (!isRecording) return;
+            micBtn.innerHTML = '⏹ 音声入力ストップ（聞き取り中）';
+            micBtn.className = 'btn btn-recording btn-large btn-mic-main';
+            recordingStatus.textContent = '🔴 聞き取り中！そのままお話しください';
+            recordingStatus.style.color = '#dc2626';
+            recordingStatus.style.display = 'inline';
+        };
 
         rec.onresult = (event) => {
             restartAttempts = 0;
-            let confirmedChunk = '';
+            let newConfirmed = '';
             let interimChunk = '';
 
-            for (let i = event.resultIndex; i < event.results.length; i++) {
-                const transcript = event.results[i][0].transcript;
-                if (event.results[i].isFinal) {
-                    let clean = transcript.trim();
-                    if (clean && !/[。！？\n]$/.test(clean)) clean += '。';
-                    confirmedChunk += clean;
-                } else {
+            for (let i = 0; i < event.results.length; i++) {
+                const res = event.results[i];
+                const transcript = (res[0] && res[0].transcript) ? res[0].transcript : '';
+                if (res.isFinal) {
+                    if (i > finalizedUpTo) {
+                        finalizedUpTo = i;
+                        let clean = transcript.trim();
+                        if (clean) {
+                            if (!/[。！？\n]$/.test(clean)) clean += '。';
+                            newConfirmed += clean;
+                        }
+                    }
+                } else if (i > finalizedUpTo) {
                     interimChunk += transcript;
                 }
             }
 
-            if (confirmedChunk) {
+            if (newConfirmed) {
                 baseTextBeforeSpeech = baseTextBeforeSpeech
-                    ? baseTextBeforeSpeech.replace(/\s*$/, '') + (baseTextBeforeSpeech.endsWith('\n') ? '' : '\n') + confirmedChunk
-                    : confirmedChunk;
+                    ? baseTextBeforeSpeech.replace(/\s*$/, '') + '\n' + newConfirmed
+                    : newConfirmed;
             }
 
+            lastInterimText = interimChunk;
             const previewText = interimChunk
-                ? (baseTextBeforeSpeech ? baseTextBeforeSpeech + interimChunk : interimChunk)
+                ? (baseTextBeforeSpeech ? baseTextBeforeSpeech + '\n' + interimChunk : interimChunk)
                 : baseTextBeforeSpeech;
+
             rawInput.value = previewText;
             rawInput.scrollTop = rawInput.scrollHeight;
-            saveAuto(baseTextBeforeSpeech);
+            saveAuto(previewText);
             sendTextToPairedPeer(previewText);
         };
 
         rec.onerror = (event) => {
             if (event.error === 'no-speech' && isRecording && !manualStopRequested) {
-                // 無音タイムアウト時は onend 側で自動再開させる
                 return;
             }
             stopSpeechRecognition();
@@ -1200,18 +1238,33 @@
                 window.showMessage("マイクの使用が許可されていません。ブラウザのマイク設定を許可してください。");
             } else if (event.error === 'audio-capture') {
                 window.showMessage("マイクが見つかりませんでした。PCにマイクが接続されているか確認するか、「📱 スマホをマイクにする」をお試しください。");
-            } else {
+            } else if (event.error !== 'aborted') {
                 window.showMessage("音声認識を停止しました（" + event.error + "）");
             }
         };
 
         rec.onend = () => {
+            // 未確定のまま終了したテキストがあれば確定分に反映
+            if (lastInterimText && lastInterimText.trim()) {
+                let clean = lastInterimText.trim();
+                if (!/[。！？\n]$/.test(clean)) clean += '。';
+                baseTextBeforeSpeech = baseTextBeforeSpeech
+                    ? baseTextBeforeSpeech.replace(/\s*$/, '') + '\n' + clean
+                    : clean;
+                lastInterimText = '';
+                rawInput.value = baseTextBeforeSpeech;
+                saveAuto(baseTextBeforeSpeech);
+                sendTextToPairedPeer(baseTextBeforeSpeech);
+            }
+
             if (isRecording && !manualStopRequested && restartAttempts < 8) {
                 restartAttempts++;
                 setTimeout(() => {
                     if (!isRecording || manualStopRequested) return;
                     try {
-                        rec.start();
+                        // 再開時も毎回フレッシュなインスタンスを作成し、履歴の重複混入を防ぐ
+                        recognition = createFreshRecognition();
+                        if (recognition) recognition.start();
                     } catch (e) {
                         stopSpeechRecognition();
                     }
@@ -1238,21 +1291,29 @@
         if (!window.isSecureContext && location.protocol === 'file:') {
             window.showMessage("ローカルファイル起動ではブラウザ制限によりマイクボタンが使えない場合があります。\n入力欄を選び、PCは「Win＋H」、スマホはキーボードの「🎤マイク」をご利用ください。");
         }
-        if (!recognition) recognition = initSpeech();
+        // 毎回新しいインスタンスを生成して過去の認識履歴を完全にリセット
+        if (recognition) {
+            try { recognition.abort(); } catch (e) {}
+            recognition = null;
+        }
+        recognition = createFreshRecognition();
         if (!recognition) {
-            window.showMessage("このブラウザは音声認識ボタンに未対応です。\nSafari / Chromeで開くか、キーボードの「🎤マイク」から音声入力してください。");
+            window.showMessage("このブラウザは音声認識ボタンに未対応です。\n入力欄をタップしてキーボードの「🎤マイク」（PCはWin＋H）から音声入力してください。");
             return;
         }
         try {
             manualStopRequested = false;
             restartAttempts = 0;
+            lastInterimText = '';
             baseTextBeforeSpeech = rawInput.value.trim();
-            recognition.start();
             isRecording = true;
-            micBtn.innerHTML = '⏹ 音声入力ストップ';
-            micBtn.className = 'btn btn-recording btn-large btn-mic-main';
+            micBtn.innerHTML = '⏳ マイク準備中...（少しお待ちください）';
+            micBtn.className = 'btn btn-guide btn-large btn-mic-main';
             rawInput.classList.add('recording-active-box');
+            recordingStatus.textContent = '⏳ マイク準備中...';
+            recordingStatus.style.color = '#d97706';
             recordingStatus.style.display = 'inline';
+            recognition.start();
         } catch (e) {
             stopSpeechRecognition();
             window.showMessage("音声入力を開始できませんでした。入力欄をタップしてキーボードの「🎤マイク」をお試しください。");
@@ -1264,6 +1325,18 @@
         manualStopRequested = true;
         if (recognition) {
             try { recognition.stop(); } catch (e) {}
+            recognition = null;
+        }
+        if (lastInterimText && lastInterimText.trim()) {
+            let clean = lastInterimText.trim();
+            if (!/[。！？\n]$/.test(clean)) clean += '。';
+            baseTextBeforeSpeech = baseTextBeforeSpeech
+                ? baseTextBeforeSpeech.replace(/\s*$/, '') + '\n' + clean
+                : clean;
+            lastInterimText = '';
+            rawInput.value = baseTextBeforeSpeech;
+            saveAuto(baseTextBeforeSpeech);
+            sendTextToPairedPeer(baseTextBeforeSpeech);
         }
         micBtn.innerHTML = '🎤 音声入力スタート';
         micBtn.className = 'btn btn-primary btn-large btn-mic-main';
@@ -1609,6 +1682,57 @@ ${text}`;
             out1.value = fallback.pattern1;
             out2.value = fallback.pattern2;
             window.showMessage("通信エラーのため、ローカル即時モードで2パターンを作成しました。");
+        }
+    };
+
+    // 5.5 無料版Geminiで誤変換・バラバラ文脈を清書（API課金なし：プロンプト付きコピー＆Gemini起動）
+    window.openFreeGeminiPolish = async function() {
+        const text = rawInput.value.trim();
+        if (!text) {
+            window.showMessage("先にSTEP 1へ音声またはメモを入力してください。");
+            return;
+        }
+
+        const promptText = `あなたは経験豊富な介護支援専門員（ケアマネジャー）の記録作成アシスタントです。
+以下の音声入力メモには、誤変換・言い淀み・話の順番の前後が含まれています。
+介護現場の文脈から誤変換を正しく補正し、内容を分かりやすく整理した「${currentRecordType}」を2パターン作成してください。
+
+【ルール】
+・マークダウン記号（* や #）は使わず、そのまま介護ソフトに貼り付けられる形式で出力すること。
+・パターン1：【見出し】と行頭「・」の箇条書き形式
+・パターン2：見出しや箇条書きを使わない自然な平文（一続きの文章）形式
+・メモにない事実は勝手に創作しないこと。
+
+【音声入力メモ】
+${text}`;
+
+        let copied = false;
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(promptText);
+                copied = true;
+            }
+        } catch (e) {}
+
+        if (!copied) {
+            try {
+                const tmp = document.createElement('textarea');
+                tmp.value = promptText;
+                tmp.style.position = 'fixed';
+                tmp.style.opacity = '0';
+                document.body.appendChild(tmp);
+                tmp.focus();
+                tmp.select();
+                copied = document.execCommand('copy');
+                document.body.removeChild(tmp);
+            } catch (e) {}
+        }
+
+        window.open('https://gemini.google.com/app', '_blank', 'noopener');
+        if (copied) {
+            window.showMessage("✨ 清書用の指示文と一緒にコピーしました！\n開いたGeminiの入力欄に「貼り付け」して送信してください。");
+        } else {
+            window.showMessage("Geminiを開きました。メモを貼り付けて清書をご依頼ください。");
         }
     };
 
