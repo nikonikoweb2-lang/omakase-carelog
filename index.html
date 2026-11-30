@@ -1397,40 +1397,113 @@
         }
     });
 
-    // 5. 文章成形エンジン（ローカル即時モード ＆ AI高精度モード）
+    // 5. 文章成形エンジン（ローカル即時モード強化版 ＆ AI高精度モード）
+    function normalizeCareVoiceText(rawText) {
+        let t = rawText || '';
+
+        // 1) 全角数字を半角に揃えてバイタル等の誤記を整形しやすくする
+        t = t.replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+
+        // 2) 音声入力特有の言い淀み（フィラー）を除去
+        t = t
+            .replace(/(?:^|[。、\n\s])(?:えーっと|えっと|えーと|あのー|あのう|そのー|うーんと|うーん|まあ|なんか|とりあえず|えー)(?:[、,\s]+|$)/g, (m) => {
+                const head = m.charAt(0);
+                return /[。\n]/.test(head) ? head : '';
+            })
+            .replace(/(?:えーっと|えっと|えーと|あのー|あのう|そのー|うーんと)[、,\s]*/g, '');
+
+        // 3) バイタル・数値の音声認識くせを整形
+        t = t
+            .replace(/血圧\s*(?:は|が)?\s*(\d{2,3})\s*(?:の|と|\/|／)\s*(\d{2,3})/g, '血圧$1/$2')
+            .replace(/体温\s*(?:は|が)?\s*(\d{2})\s*度\s*(\d)\s*分?/g, '体温$1.$2℃')
+            .replace(/(\d{2})\s*度\s*(\d)\s*分/g, '$1.$2℃')
+            .replace(/脈拍\s*(?:は|が)?\s*(\d{2,3})\s*回?/g, '脈拍$1')
+            .replace(/エスピーオーツー|サチュレーション|酸素飽和度/g, 'SpO2');
+
+        // 4) 介護現場でよくある音声認識の誤変換・表記ゆれを自動補正
+        const careDict = [
+            [/毛穴ね|ケア真似/g, 'ケアマネ'],
+            [/毛穴プラン|ケアプラ(?!ン)/g, 'ケアプラン'],
+            [/泥サービス|低サービス|デイサービ(?!ス)/g, 'デイサービス'],
+            [/ショートして(?!い)|ショートステ(?!イ)/g, 'ショートステイ'],
+            [/訪問かいご|訪介/g, '訪問介護'],
+            [/訪問かんご|訪看/g, '訪問看護'],
+            [/福祉要具|福祉洋具|福祉養護/g, '福祉用具'],
+            [/サービス担当者会(?!議)|担当者かいぎ/g, 'サービス担当者会議'],
+            [/つうしょかいご/g, '通所介護'],
+            [/つうしょりは/g, '通所リハ'],
+            [/もにたりんぐ/g, 'モニタリング'],
+            [/あせすめんと/g, 'アセスメント'],
+            [/にんちしょう/g, '認知症'],
+            [/ふくやく/g, '服薬'],
+            [/はいせつ/g, '排泄'],
+            [/にゅうよく/g, '入浴'],
+            [/りょうよう/g, '療養']
+        ];
+        careDict.forEach(([pattern, replacement]) => {
+            t = t.replace(pattern, replacement);
+        });
+
+        // 5) 句読点・空白の乱れを整理
+        t = t
+            .replace(/[、,]{2,}/g, '、')
+            .replace(/[。\.]{2,}/g, '。')
+            .replace(/、。/g, '。')
+            .replace(/[ \t]{2,}/g, ' ');
+
+        return t.trim();
+    }
+
     function toPoliteCareSentence(str) {
-        let s = str.trim().replace(/^[・\-*●▪\s]+/, '');
+        let s = str.trim().replace(/^[・\-*●▪、,\s]+/, '');
         if (!s) return '';
         s = s
-            .replace(/言っていた|話していた|言ってた/g, '話されていた')
-            .replace(/とのことだ/g, 'とのこと')
-            .replace(/元気そう/g, '活気があり体調良好な様子')
-            .replace(/だった$/g, 'であった');
+            .replace(/っておっしゃっていた|っておっしゃってた|って言っていた|って言ってた|って話していた|って話してた/g, 'と話されていた')
+            .replace(/おっしゃっていた|おっしゃってた|言っていた|話していた|言ってた|話してた/g, '話されていた')
+            .replace(/とのことです|とのことだ|だそうです|らしいです/g, 'とのこと')
+            .replace(/元気そうだった|元気そう|元気でした|元気だった/g, '活気があり体調良好な様子')
+            .replace(/困ってる/g, '困っている')
+            .replace(/してる$/g, 'している')
+            .replace(/してた$/g, 'していた')
+            .replace(/なかったです$/g, 'なかった')
+            .replace(/でした$/g, 'であった')
+            .replace(/だった$/g, 'であった')
+            .replace(/あります$/g, 'あり')
+            .replace(/でした。$/g, 'であった。');
         if (!/[。！？）\)]$/.test(s)) s += '。';
         return s;
     }
 
     function buildLocalDualPatterns(rawText, typeStr) {
-        const sentences = rawText
+        const cleaned = normalizeCareVoiceText(rawText);
+        const rawSentences = cleaned
             .split(/[。\n]+/)
             .map(s => toPoliteCareSentence(s))
             .filter(Boolean);
 
-        const pattern2 = sentences.join('');
+        // 音声入力で同じ文が重複した場合を自動除去
+        const sentences = [];
+        rawSentences.forEach(s => {
+            if (!sentences.includes(s)) sentences.push(s);
+        });
 
         const stateList = [];
         const voiceList = [];
         const actionList = [];
 
         sentences.forEach(s => {
-            if (/「.*」|話され|希望|要望|意向|相談|とのお話し|とのこと|家族|長女|長男|妻|夫|本人/.test(s)) {
+            if (/「.*」|話され|希望|要望|意向|相談|満足|楽しみ|不安|心配|困って|拒否|ありがたい|助かる|とのお話し|とのこと|家族|長女|長男|次女|次男|妻|夫|息子|娘|嫁|本人|キーパーソン/.test(s)) {
                 voiceList.push(s);
-            } else if (/確認|調整|予定|連絡|報告|対応|継続|訪問|様子観察|お伝え/.test(s)) {
+            } else if (/確認|調整|予定|連絡|報告|対応|継続|様子観察|経過観察|お伝え|説明|提案|検討|手配|変更|更新|次回|来月|来週|主治医|事業所|相談員|サ責|ケアマネ|課題|目標|役割/.test(s)) {
                 actionList.push(s);
             } else {
                 stateList.push(s);
             }
         });
+
+        // バラバラに話した文脈も「状況・状態 → 本人・家族の意向 → 対応・今後の方針」の自然な順に再構成
+        const orderedForPlain = [...stateList, ...voiceList, ...actionList];
+        const pattern2 = (orderedForPlain.length > 0 ? orderedForPlain : sentences).join('');
 
         let h1 = '【状況・心身の状態】';
         let h2 = '【本人・家族の意向・発言】';
