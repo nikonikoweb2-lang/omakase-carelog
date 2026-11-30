@@ -7,9 +7,14 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="おまかせケアログ">
+    <link rel="manifest" href="./manifest.json">
+    <!-- ▼ 後ほどCanva AIで作成したPNGアイコンに差し替える箇所（192x192 / 512x512） -->
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230284c7'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='64'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E">
     <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230284c7'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='64'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E">
     <title>おまかせケアログ（右腕くんシリーズ２）</title>
+    <!-- スマホ⇔PCリアルタイム連携用（オフライン時は自動でスキップされ本体は正常動作します） -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
     <style>
         :root {
             --primary: #0284c7;
@@ -18,9 +23,12 @@
             --secondary: #059669;
             --secondary-hover: #047857;
             --secondary-light: #d1fae5;
+            --share: #0d9488;
+            --share-hover: #0f766e;
             --accent: #4f46e5;
             --accent-hover: #4338ca;
             --danger: #dc2626;
+            --danger-light: #fee2e2;
             --bg-color: #f1f5f9;
             --surface: #ffffff;
             --text-main: #0f172a;
@@ -40,7 +48,7 @@
             color: var(--text-main);
             line-height: 1.6;
             padding: 16px;
-            padding-bottom: 60px;
+            padding-bottom: calc(48px + env(safe-area-inset-bottom));
         }
 
         .container {
@@ -48,8 +56,8 @@
             margin: 0 auto;
             background: var(--surface);
             padding: 24px;
-            border-radius: 16px;
-            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+            border-radius: 18px;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
         }
 
         /* Header */
@@ -57,9 +65,9 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 24px;
+            margin-bottom: 20px;
             border-bottom: 2px solid #e2e8f0;
-            padding-bottom: 16px;
+            padding-bottom: 14px;
             flex-wrap: wrap;
             gap: 12px;
         }
@@ -69,12 +77,13 @@
             color: var(--primary);
             font-weight: 800;
             letter-spacing: -0.02em;
+            line-height: 1.3;
         }
 
         .title-group p {
-            font-size: 0.85rem;
+            font-size: 0.86rem;
             color: var(--text-muted);
-            margin-top: 2px;
+            margin-top: 3px;
         }
 
         .header-actions {
@@ -84,13 +93,49 @@
             gap: 8px;
         }
 
+        /* 連携ステータスバー */
+        .sync-banner {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: linear-gradient(90deg, #ecfdf5 0%, #d1fae5 100%);
+            border: 1.5px solid #10b981;
+            color: #065f46;
+            padding: 10px 14px;
+            border-radius: 12px;
+            margin-bottom: 18px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            flex-wrap: wrap;
+        }
+
+        .sync-banner.active {
+            display: flex;
+        }
+
+        .sync-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #10b981;
+            margin-right: 6px;
+            animation: pulseDot 1.6s infinite;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.25); }
+        }
+
         /* Step Sections */
         .step-section {
-            margin-bottom: 24px;
+            margin-bottom: 22px;
             padding: 20px;
             background-color: #f8fafc;
             border: 1px solid var(--border);
-            border-radius: 12px;
+            border-radius: 14px;
             position: relative;
         }
 
@@ -98,53 +143,29 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
             margin-bottom: 14px;
-        }
-
-        .step-title {
-            font-size: 1.15rem;
-            font-weight: 700;
-            color: var(--text-main);
-            display: flex;
-            align-items: center;
+            flex-wrap: wrap;
             gap: 8px;
         }
 
-        .step-badge {
-            background-color: var(--primary);
-            color: #fff;
-            font-size: 0.78rem;
-            font-weight: 700;
-            padding: 3px 10px;
-            border-radius: 999px;
-        }
-
-        /* Textarea */
-        textarea {
-            width: 100%;
-            padding: 14px;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            resize: vertical;
-            font-size: 1rem;
-            line-height: 1.65;
-            background-color: #ffffff;
+        .step-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.06rem;
+            font-weight: 800;
             color: var(--text-main);
-            transition: border-color 0.2s, box-shadow 0.2s;
         }
 
-        textarea:focus {
-            outline: none;
-            border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
-        }
-
-        .recording-active-box {
-            border-color: #ef4444 !important;
-            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2) !important;
-            background-color: #fffafa !important;
+        .step-badge {
+            background: var(--primary);
+            color: #fff;
+            padding: 3px 11px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+            flex-shrink: 0;
         }
 
         /* Buttons */
@@ -152,139 +173,234 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 6px;
-            padding: 9px 15px;
-            border: 1px solid transparent;
-            border-radius: 8px;
-            font-size: 0.92rem;
-            font-weight: 600;
+            gap: 7px;
+            padding: 11px 18px;
+            border-radius: 10px;
+            font-size: 0.96rem;
+            font-weight: 700;
             cursor: pointer;
-            transition: all 0.15s ease;
+            border: none;
+            transition: all 0.16s ease;
             text-decoration: none;
-            user-select: none;
+            min-height: 44px;
+            line-height: 1.2;
         }
 
-        .btn:hover { transform: translateY(-1px); }
-        .btn:active { transform: translateY(0); }
-
-        .btn-primary { background-color: var(--primary); color: white; }
-        .btn-primary:hover { background-color: var(--primary-hover); }
-
-        .btn-recording {
-            background-color: var(--danger);
-            color: white;
-            animation: pulse-rec 1.5s infinite;
+        .btn:active {
+            transform: scale(0.98);
         }
 
-        @keyframes pulse-rec {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.5); }
-            50% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+            box-shadow: 0 3px 8px rgba(2, 132, 199, 0.25);
         }
+        .btn-primary:hover { background: var(--primary-hover); }
 
-        .btn-secondary { background-color: var(--secondary); color: white; }
-        .btn-secondary:hover { background-color: var(--secondary-hover); }
+        .btn-secondary {
+            background: var(--secondary);
+            color: #fff;
+            box-shadow: 0 3px 8px rgba(5, 150, 105, 0.22);
+        }
+        .btn-secondary:hover { background: var(--secondary-hover); }
 
-        .btn-accent { background-color: var(--accent); color: white; }
-        .btn-accent:hover { background-color: var(--accent-hover); }
+        .btn-share {
+            background: var(--share);
+            color: #fff;
+            box-shadow: 0 3px 8px rgba(13, 148, 136, 0.24);
+        }
+        .btn-share:hover { background: var(--share-hover); }
+
+        .btn-sync {
+            background: #eef2ff;
+            color: var(--accent);
+            border: 1.5px solid #c7d2fe;
+        }
+        .btn-sync:hover { background: #e0e7ff; }
 
         .btn-outline {
-            background-color: #ffffff;
-            border-color: var(--border);
+            background: #fff;
             color: var(--text-main);
+            border: 1.5px solid var(--border);
         }
-        .btn-outline:hover { background-color: #f1f5f9; }
+        .btn-outline:hover { background: #f1f5f9; border-color: #94a3b8; }
 
         .btn-guide {
-            background-color: #fef3c7;
-            border: 1px solid #f59e0b;
-            color: #92400e;
+            background: #fef9c3;
+            color: #854d0e;
+            border: 1.5px solid #fde047;
         }
-        .btn-guide:hover { background-color: #fde68a; }
+        .btn-guide:hover { background: #fef08a; }
 
-        .btn-small { padding: 6px 12px; font-size: 0.84rem; }
+        .btn-danger-outline {
+            background: #fff;
+            color: var(--danger);
+            border: 1.5px solid #fca5a5;
+        }
+        .btn-danger-outline:hover { background: var(--danger-light); }
 
-        .btn-group {
+        .btn-small {
+            padding: 7px 12px;
+            font-size: 0.85rem;
+            min-height: 36px;
+            border-radius: 8px;
+        }
+
+        .btn-large {
+            padding: 14px 22px;
+            font-size: 1.06rem;
+            min-height: 52px;
+            border-radius: 12px;
+        }
+
+        .btn-recording {
+            background: var(--danger) !important;
+            color: #fff !important;
+            animation: pulseRecord 1.3s infinite;
+            box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55);
+        }
+
+        @keyframes pulseRecord {
+            0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.5); }
+            70% { box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+        }
+
+        /* STEP 1 主役アクション行 */
+        .step1-primary-actions {
             display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
+            gap: 10px;
             margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .step1-primary-actions .btn-mic-main {
+            flex: 1 1 240px;
+        }
+
+        .step1-primary-actions .btn-sync-side {
+            flex: 0 1 auto;
+        }
+
+        .mic-hint {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        /* Textarea */
+        textarea {
+            width: 100%;
+            padding: 14px;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            font-size: 1rem;
+            line-height: 1.65;
+            resize: vertical;
+            background: #fff;
+            color: var(--text-main);
+            transition: border-color 0.16s, box-shadow 0.16s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-light);
+        }
+
+        .recording-active-box {
+            border-color: var(--danger) !important;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16) !important;
+            background-color: #fffbfb !important;
         }
 
         .step1-footer {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
             margin-top: 10px;
+            flex-wrap: wrap;
+            gap: 8px;
         }
 
-        /* Format Buttons Grid */
-        .format-buttons {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 12px;
-        }
-        @media (min-width: 768px) {
-            .format-buttons { grid-template-columns: repeat(4, 1fr); }
-        }
-
-        .format-btn {
-            padding: 16px 12px;
-            font-size: 1.05rem;
-            background: linear-gradient(135deg, #0284c7, #2563eb);
-            color: white;
-            border: none;
-            border-radius: 10px;
-            cursor: pointer;
-            font-weight: 700;
-            transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
-            box-shadow: 0 3px 6px rgba(37, 99, 235, 0.2);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 4px;
-        }
-        .format-btn span.sub {
-            font-size: 0.75rem;
-            font-weight: 400;
-            opacity: 0.9;
-        }
-        .format-btn:hover {
-            opacity: 0.95;
-            transform: translateY(-2px);
-            box-shadow: 0 6px 12px rgba(37, 99, 235, 0.25);
-        }
-
+        /* STEP 2 モード切替＆4ボタン */
         .mode-switch-label {
-            font-size: 0.88rem;
-            font-weight: 600;
             display: inline-flex;
             align-items: center;
             gap: 6px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: #0369a1;
+            background: #e0f2fe;
+            padding: 5px 11px;
+            border-radius: 999px;
             cursor: pointer;
-            background: #ffffff;
-            padding: 6px 12px;
-            border-radius: 8px;
-            border: 1px solid var(--border);
             user-select: none;
         }
 
-        /* Output Grid */
+        .mode-switch-label input {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        .format-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .format-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 15px 10px;
+            background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 800;
+            font-size: 1rem;
+            min-height: 74px;
+            box-shadow: 0 3px 8px rgba(2, 132, 199, 0.22);
+            transition: transform 0.14s, filter 0.14s;
+        }
+
+        .format-btn:hover {
+            filter: brightness(1.06);
+            transform: translateY(-1px);
+        }
+
+        .format-btn:active {
+            transform: scale(0.98);
+        }
+
+        .format-btn .sub {
+            font-size: 0.76rem;
+            font-weight: 500;
+            opacity: 0.92;
+        }
+
+        /* STEP 3 出力2カラム */
         .output-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 18px;
-        }
-        @media (max-width: 768px) {
-            .output-grid { grid-template-columns: 1fr; }
+            gap: 16px;
         }
 
         .output-card {
-            background: #ffffff;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 16px;
+            background: #fff;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px;
             display: flex;
             flex-direction: column;
             gap: 10px;
@@ -294,90 +410,246 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 6px;
             flex-wrap: wrap;
-            gap: 8px;
         }
 
         .output-title {
-            font-weight: 700;
-            font-size: 0.98rem;
-            color: var(--primary);
+            font-weight: 800;
+            font-size: 0.95rem;
+            color: var(--text-main);
         }
 
         .output-actions {
-            display: grid;
-            grid-template-columns: 1fr;
+            display: flex;
+            flex-direction: column;
             gap: 8px;
         }
 
-        input[type="file"] { display: none; }
+        .output-actions .btn-full {
+            width: 100%;
+        }
 
-        /* Modal for AI Settings */
+        .output-sub-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .output-sub-row .btn {
+            flex: 1;
+        }
+
+        .keep-hint-mobile {
+            margin-top: 12px;
+            padding: 10px 12px;
+            background: #f0fdfa;
+            border: 1px solid #99f6e4;
+            border-radius: 10px;
+            font-size: 0.84rem;
+            color: #115e59;
+            line-height: 1.5;
+        }
+
+        /* PC / スマホ表示の出し分け */
+        .mobile-only {
+            display: none !important;
+        }
+        .pc-only {
+            display: inline-flex;
+        }
+        .pc-only-block {
+            display: block;
+        }
+
+        /* Modals */
         .modal-backdrop {
+            display: none;
             position: fixed;
             inset: 0;
             background: rgba(15, 23, 42, 0.55);
-            display: none;
+            z-index: 9000;
             align-items: center;
             justify-content: center;
-            z-index: 9000;
             padding: 16px;
+            backdrop-filter: blur(2px);
         }
-        .modal-backdrop.active { display: flex; }
+
+        .modal-backdrop.active {
+            display: flex;
+        }
+
         .modal-box {
             background: #fff;
-            max-width: 480px;
+            border-radius: 16px;
+            padding: 22px;
             width: 100%;
-            border-radius: 12px;
-            padding: 24px;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+            max-width: 480px;
+            max-height: 88vh;
+            overflow-y: auto;
+            box-shadow: 0 18px 40px rgba(15, 23, 42, 0.25);
         }
 
-        /* ==========================================
-           Coach Mark (Guided Tour) Styles
-           ========================================== */
-        .tour-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(15, 23, 42, 0.65);
-            z-index: 9990;
-            display: none;
-            transition: opacity 0.25s ease;
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e2e8f0;
         }
-        .tour-overlay.active {
+
+        .modal-header h3 {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .modal-close-x {
+            background: #f1f5f9;
+            border: none;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            font-size: 1rem;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+        .modal-close-x:hover { background: #e2e8f0; color: var(--text-main); }
+
+        /* その他メニュー内リスト */
+        .menu-group-label {
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: var(--text-muted);
+            margin: 14px 0 6px;
+            letter-spacing: 0.04em;
+        }
+
+        .menu-group-label:first-of-type {
+            margin-top: 4px;
+        }
+
+        .menu-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .menu-item-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            padding: 11px 14px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--text-main);
+            cursor: pointer;
+            text-align: left;
+            transition: background 0.14s, border-color 0.14s;
+        }
+        .menu-item-btn:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+        }
+        .menu-item-btn small {
+            font-size: 0.76rem;
+            font-weight: 500;
+            color: var(--text-muted);
             display: block;
+            margin-top: 2px;
+        }
+        .menu-item-btn input[type="file"] {
+            display: none;
         }
 
+        /* 連携モーダル（QR＆4桁コード） */
+        .pair-qr-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #f8fafc;
+            border: 1.5px dashed #94a3b8;
+            border-radius: 12px;
+            padding: 18px;
+            margin: 12px 0;
+            text-align: center;
+        }
+
+        #pair-qr-canvas {
+            background: #fff;
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            min-height: 170px;
+            min-width: 170px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+        }
+
+        .pair-code-display {
+            font-size: 2rem;
+            font-weight: 900;
+            letter-spacing: 0.25em;
+            color: var(--accent);
+            background: #eef2ff;
+            padding: 6px 18px;
+            border-radius: 10px;
+            margin: 4px 0 8px;
+        }
+
+        .pair-input-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .pair-code-input {
+            flex: 1;
+            font-size: 1.4rem;
+            font-weight: 800;
+            letter-spacing: 0.2em;
+            text-align: center;
+            padding: 10px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+        }
+        .pair-code-input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        /* コーチマーク（ガイドツアー） */
         .tour-spotlight {
-            position: fixed;
-            z-index: 9995;
-            border-radius: 12px;
-            box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.68), 0 0 0 4px #f59e0b, 0 0 20px rgba(245, 158, 11, 0.6);
-            pointer-events: none;
-            transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
             display: none;
+            position: fixed;
+            z-index: 9500;
+            border-radius: 12px;
+            box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.62);
+            border: 3px solid #38bdf8;
+            pointer-events: none;
+            transition: all 0.25s ease;
         }
-        .tour-spotlight.active {
-            display: block;
-        }
+        .tour-spotlight.active { display: block; }
 
         .tour-tooltip {
-            position: fixed;
-            z-index: 9999;
-            background: #ffffff;
-            color: var(--text-main);
-            width: min(400px, calc(100vw - 24px));
-            max-width: 400px;
-            border-radius: 14px;
-            padding: 20px;
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-            border: 2px solid #f59e0b;
             display: none;
-            transition: top 0.3s ease, left 0.3s ease;
+            position: fixed;
+            z-index: 9600;
+            background: #fff;
+            border-radius: 14px;
+            padding: 18px;
+            width: min(360px, calc(100vw - 24px));
+            box-shadow: 0 16px 36px rgba(15, 23, 42, 0.35);
+            border: 2px solid var(--primary);
         }
-        .tour-tooltip.active {
-            display: block;
-        }
+        .tour-tooltip.active { display: block; }
 
         .tour-tooltip-header {
             display: flex;
@@ -385,56 +657,41 @@
             align-items: center;
             margin-bottom: 8px;
         }
-
         .tour-step-badge {
-            background: #fef3c7;
-            color: #b45309;
+            background: var(--primary-light);
+            color: var(--primary-hover);
             font-weight: 800;
             font-size: 0.78rem;
-            padding: 3px 10px;
+            padding: 3px 9px;
             border-radius: 999px;
-            border: 1px solid #f59e0b;
         }
-
         .tour-close-btn {
             background: transparent;
             border: none;
             color: var(--text-muted);
             font-size: 0.82rem;
+            font-weight: 700;
             cursor: pointer;
-            padding: 4px 8px;
-            border-radius: 6px;
         }
-        .tour-close-btn:hover { background: #f1f5f9; }
-
         .tour-tooltip-title {
-            font-size: 1.08rem;
+            font-size: 1rem;
             font-weight: 800;
-            color: #0f172a;
             margin-bottom: 8px;
+            color: var(--text-main);
         }
-
         .tour-tooltip-desc {
-            font-size: 0.92rem;
-            color: #334155;
-            line-height: 1.65;
-            margin-bottom: 16px;
-            white-space: pre-line;
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            white-space: pre-wrap;
+            line-height: 1.55;
+            margin-bottom: 14px;
         }
-
         .tour-tooltip-footer {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 8px;
-            border-top: 1px solid #e2e8f0;
-            padding-top: 12px;
         }
-
-        .tour-dots {
-            display: flex;
-            gap: 5px;
-        }
+        .tour-dots { display: flex; gap: 5px; }
         .tour-dot {
             width: 8px;
             height: 8px;
@@ -442,24 +699,20 @@
             background: #cbd5e1;
         }
         .tour-dot.current {
-            background: #f59e0b;
+            background: var(--primary);
             width: 18px;
-            border-radius: 6px;
+            border-radius: 999px;
         }
 
-        /* Smartphone Optimization */
-        @media (max-width: 600px) {
+        /* レスポンシブ：スマホ画面（640px以下） */
+        @media (max-width: 640px) {
             body {
                 padding: 8px;
-                padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+                padding-bottom: calc(40px + env(safe-area-inset-bottom));
             }
             .container {
                 padding: 14px;
-                border-radius: 12px;
-            }
-            header {
-                margin-bottom: 16px;
-                padding-bottom: 12px;
+                border-radius: 14px;
             }
             .title-group h1 {
                 font-size: 1.2rem;
@@ -469,32 +722,40 @@
                 margin-bottom: 16px;
             }
             .step-title {
-                font-size: 1rem;
+                font-size: 0.98rem;
             }
-            .btn-group {
-                display: grid;
+            .step1-primary-actions {
+                flex-direction: column;
+            }
+            .step1-primary-actions .btn {
+                width: 100%;
+            }
+            textarea {
+                font-size: 16px; /* iOS自動ズーム防止 */
+            }
+            .format-buttons {
                 grid-template-columns: repeat(2, 1fr);
                 gap: 8px;
             }
-            .btn {
-                min-height: 44px;
-                padding: 10px 10px;
-                font-size: 0.88rem;
-            }
-            .btn-small {
-                min-height: 38px;
-                padding: 6px 10px;
-                font-size: 0.82rem;
-            }
-            textarea, input[type="password"], input[type="text"] {
-                font-size: 16px; /* Prevents iOS Safari auto-zoom */
-            }
             .format-btn {
-                padding: 14px 8px;
-                font-size: 0.98rem;
+                min-height: 64px;
+                font-size: 0.95rem;
+                padding: 12px 8px;
             }
-            .output-card {
-                padding: 12px;
+            .output-grid {
+                grid-template-columns: 1fr;
+            }
+
+            /* スマホ・PCボタンの自動出し分け */
+            .pc-only,
+            .pc-only-block {
+                display: none !important;
+            }
+            .mobile-only {
+                display: inline-flex !important;
+            }
+            .mobile-only-block {
+                display: block !important;
             }
         }
     </style>
@@ -505,13 +766,22 @@
     <header>
         <div class="title-group">
             <h1>おまかせケアログ（右腕くんシリーズ２）</h1>
-            <p>音声・メモから介護記録を2パターン自動成形＆介護ソフトへワンタッチコピー</p>
+            <p>①話す → ②選ぶ → ③コピー／PCへ送る だけの介護記録サポート</p>
         </div>
         <div class="header-actions">
-            <button type="button" class="btn btn-guide btn-small" onclick="window.startTour()">❓ 使い方ガイド</button>
-            <button type="button" class="btn btn-outline btn-small" onclick="window.openSettingsModal()">⚙️ AI設定</button>
+            <button type="button" class="btn btn-guide btn-small" onclick="window.startTour()">❓ 使い方</button>
+            <button type="button" id="tour-menu-btn" class="btn btn-outline btn-small" onclick="window.openMoreMenu()">⚙️ その他・設定</button>
         </div>
     </header>
+
+    <!-- スマホ⇔PC リアルタイム連携ステータスバー -->
+    <div id="sync-banner" class="sync-banner">
+        <div>
+            <span class="sync-dot"></span>
+            <span id="sync-banner-text">スマホとリアルタイム連携中</span>
+        </div>
+        <button type="button" class="btn btn-danger-outline btn-small" onclick="window.disconnectPeer()">切断する</button>
+    </div>
 
     <main>
         <!-- STEP 1: 入力 -->
@@ -519,30 +789,30 @@
             <div class="step-header">
                 <div class="step-title">
                     <span class="step-badge">STEP 1</span>
-                    <span>記録の元になる情報を入力（話す・貼る・読み込む）</span>
+                    <span>話す・メモを入力する</span>
                 </div>
-                <span id="recording-status" style="font-size: 0.85rem; color: #dc2626; font-weight: bold; display: none;">🔴 音声認識中...そのままお話しください</span>
+                <span id="recording-status" style="font-size: 0.85rem; color: #dc2626; font-weight: 800; display: none;">🔴 音声入力中...そのままお話しください</span>
             </div>
-            
-            <div class="btn-group" id="tour-step1-inputs">
-                <button type="button" id="mic-btn" class="btn btn-primary" onclick="window.toggleSpeechRecognition()">🎤 音声入力スタート</button>
-                <label class="btn btn-outline">
-                    📁 音声ファイル読込
-                    <input type="file" id="audio-file-input" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm" onchange="window.handleAudioFile(event)">
-                </label>
-                <button type="button" class="btn btn-outline" onclick="window.pasteFromClipboard()">📋 Keep・メモ貼付</button>
-                <label class="btn btn-outline">
-                    📄 テキスト読込
-                    <input type="file" id="text-file-input" accept=".txt,.md,.csv,.json,.html" onchange="window.handleTextFile(event)">
-                </label>
+
+            <div class="step1-primary-actions" id="tour-step1-inputs">
+                <button type="button" id="mic-btn" class="btn btn-primary btn-large btn-mic-main" onclick="window.toggleSpeechRecognition()">🎤 音声入力スタート</button>
+                <!-- PC表示：スマホをワイヤレスマイクとして連携 -->
+                <button type="button" class="btn btn-sync btn-large btn-sync-side pc-only" onclick="window.openPairModal('host')">📱 スマホをマイクにする</button>
+                <!-- スマホ表示：PCへリアルタイム送信する連携 -->
+                <button type="button" class="btn btn-sync btn-sync-side mobile-only" onclick="window.openPairModal('client')">🔗 PCとリアルタイム連携</button>
             </div>
-            
+
+            <div class="mic-hint">
+                <span class="pc-only-block">💡 マイクボタンが反応しない時は、下の枠をクリックして「Win＋Hキー」でも音声入力できます。</span>
+                <span class="mobile-only mobile-only-block">💡 マイクボタンが止まる時は、下の枠をタップしてキーボードの「🎤マイク」も使えます。</span>
+            </div>
+
             <textarea id="raw-input" rows="6" placeholder="ここに話した内容やメモがリアルタイムで入力されます。
 （例：血圧132の78、脈拍68。今日は表情が明るく、デイサービスでの入浴も気持ちよかったと話されていた。ご家族より来週のショートステイ利用について確認あり。）"></textarea>
-            
+
             <div class="step1-footer">
                 <div>
-                    <span id="autosave-notice" style="font-size: 0.82rem; color: var(--secondary); font-weight: 600; display: none;">✓ 自動保存しました</span>
+                    <span id="autosave-notice" style="font-size: 0.82rem; color: var(--secondary); font-weight: 700; display: none;">✓ 自動保存しました</span>
                 </div>
                 <div id="tour-step1-actions" style="display: flex; gap: 8px; flex-wrap: wrap;">
                     <button type="button" id="sample-btn" class="btn btn-outline btn-small" onclick="window.insertSample()">📝 サンプル入力</button>
@@ -556,14 +826,14 @@
             <div class="step-header">
                 <div class="step-title">
                     <span class="step-badge">STEP 2</span>
-                    <span>記録の種類を選んで自動成形（2パターン同時作成）</span>
+                    <span>記録の種類を選ぶ（2パターン自動作成）</span>
                 </div>
                 <label id="tour-step2-mode" class="mode-switch-label" title="オンの時はネット通信を使わず待ち時間0秒で即座に成形します">
-                    <input type="checkbox" id="local-mode-toggle" checked="">
-                    <span>⚡ ローカル即時モード(ネット不要)</span>
+                    <input type="checkbox" id="local-mode-toggle" checked>
+                    <span>⚡ ローカル即時モード</span>
                 </label>
             </div>
-            
+
             <div class="format-buttons" id="tour-step2-buttons">
                 <button type="button" class="format-btn" onclick="window.formatText('支援経過記録')">
                     <span>支援経過記録</span>
@@ -579,7 +849,7 @@
                 </button>
                 <button type="button" class="format-btn" onclick="window.formatText('その他テキスト')">
                     <span>その他テキスト</span>
-                    <span class="sub">連絡票・報告書・汎用</span>
+                    <span class="sub">連絡票・報告書</span>
                 </button>
             </div>
         </section>
@@ -589,58 +859,174 @@
             <div class="step-header">
                 <div class="step-title">
                     <span class="step-badge">STEP 3</span>
-                    <span>介護ソフトへワンタッチコピー・USB保存</span>
+                    <span class="pc-only-block">介護ソフトへワンタッチコピー</span>
+                    <span class="mobile-only mobile-only-block">Keep・PCへ送る／コピー</span>
                 </div>
                 <button type="button" class="btn btn-outline btn-small" onclick="window.clearResults()">🧹 結果をクリア</button>
             </div>
-            
+
             <div class="output-grid" id="tour-step3-outputs">
                 <!-- Pattern 1 -->
                 <div class="output-card">
                     <div class="output-header">
-                        <span class="output-title">パターン1：項目付き形式（箇条書き）</span>
+                        <span class="output-title">パターン1：項目付き（箇条書き）</span>
                         <span style="font-size: 0.78rem; color: var(--text-muted);">【】見出し＋箇条書き</span>
                     </div>
-                    <textarea id="out-pattern1" rows="9" placeholder="STEP 2のボタンを押すと、ここに【見出し】と「・」箇条書きで整理された文章が表示されます。直接編集も可能です。"></textarea>
+                    <textarea id="out-pattern1" rows="8" placeholder="STEP 2のボタンを押すと、ここに【見出し】と「・」箇条書きで整理された文章が表示されます。直接編集も可能です。"></textarea>
                     <div class="output-actions">
-                        <button type="button" class="btn btn-secondary" onclick="window.copyText('out-pattern1')">📋 介護ソフトへワンタッチコピー</button>
-                        <button type="button" class="btn btn-outline btn-small" onclick="window.saveText('out-pattern1', '項目箇条書き')">💾 USB保存 (.txt)</button>
+                        <!-- PC用メイン・サブ -->
+                        <button type="button" class="btn btn-secondary btn-full pc-only" onclick="window.copyText('out-pattern1')">📋 介護ソフトへワンタッチコピー</button>
+                        <button type="button" class="btn btn-outline btn-small btn-full pc-only" onclick="window.saveText('out-pattern1', '項目箇条書き')">💾 ファイル保存 (.txt)</button>
+                        <!-- スマホ用メイン・サブ -->
+                        <button type="button" class="btn btn-share btn-full mobile-only" onclick="window.shareToPc('out-pattern1', '項目箇条書き')">📤 Keep・PCへ送る</button>
+                        <button type="button" class="btn btn-outline btn-small btn-full mobile-only" onclick="window.copyText('out-pattern1')">📋 文章をコピー</button>
                     </div>
                 </div>
 
                 <!-- Pattern 2 -->
                 <div class="output-card">
                     <div class="output-header">
-                        <span class="output-title">パターン2：平文形式（自然な文章）</span>
+                        <span class="output-title">パターン2：平文（自然な文章）</span>
                         <span style="font-size: 0.78rem; color: var(--text-muted);">見出し・箇条書きなし</span>
                     </div>
-                    <textarea id="out-pattern2" rows="9" placeholder="STEP 2のボタンを押すと、ここに見出しや箇条書き記号を含まない自然な文章（平文）が表示されます。直接編集も可能です。"></textarea>
+                    <textarea id="out-pattern2" rows="8" placeholder="STEP 2のボタンを押すと、ここに見出しや箇条書き記号を含まない自然な文章（平文）が表示されます。直接編集も可能です。"></textarea>
                     <div class="output-actions">
-                        <button type="button" class="btn btn-secondary" onclick="window.copyText('out-pattern2')">📋 介護ソフトへワンタッチコピー</button>
-                        <button type="button" class="btn btn-outline btn-small" onclick="window.saveText('out-pattern2', '平文')">💾 USB保存 (.txt)</button>
+                        <!-- PC用メイン・サブ -->
+                        <button type="button" class="btn btn-secondary btn-full pc-only" onclick="window.copyText('out-pattern2')">📋 介護ソフトへワンタッチコピー</button>
+                        <button type="button" class="btn btn-outline btn-small btn-full pc-only" onclick="window.saveText('out-pattern2', '平文')">💾 ファイル保存 (.txt)</button>
+                        <!-- スマホ用メイン・サブ -->
+                        <button type="button" class="btn btn-share btn-full mobile-only" onclick="window.shareToPc('out-pattern2', '平文')">📤 Keep・PCへ送る</button>
+                        <button type="button" class="btn btn-outline btn-small btn-full mobile-only" onclick="window.copyText('out-pattern2')">📋 文章をコピー</button>
                     </div>
                 </div>
             </div>
 
-            <div style="margin-top: 14px; text-align: center;">
-                <button type="button" class="btn btn-outline btn-small" style="width: 100%; max-width: 420px;" onclick="window.saveBothPatterns()">💾 2パターンまとめてUSB用に保存 (.txt)</button>
+            <div class="keep-hint-mobile mobile-only mobile-only-block">
+                💡 <strong>おすすめの使い方：</strong>「📤 Keep・PCへ送る」を押して <strong>Google Keep</strong> や <strong>メール</strong> を選ぶと、事業所のPCですぐ開いて介護ソフトに貼り付けられます。
             </div>
         </section>
     </main>
+</div>
 
-    <footer style="margin-top: 28px; padding-top: 14px; border-top: 1px dashed #e2e8f0; text-align: right;">
-        <button type="button" id="tour-header-save" onclick="window.downloadAppHtml()" style="background: transparent; border: 1px solid #e2e8f0; color: #94a3b8; font-size: 0.76rem; padding: 5px 10px; border-radius: 6px; cursor: pointer;">📥 オフライン用アプリ本体を保存 (.html)</button>
-    </footer>
+<!-- その他・設定メニューモーダル（補助機能をすっきり収納） -->
+<div class="modal-backdrop" id="more-menu-modal" onclick="if(event.target===this) window.closeMoreMenu()">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>⚙️ その他メニュー・設定</h3>
+            <button type="button" class="modal-close-x" onclick="window.closeMoreMenu()">✕</button>
+        </div>
+
+        <div class="menu-group-label">入力の補助ツール</div>
+        <div class="menu-list">
+            <button type="button" class="menu-item-btn" onclick="window.closeMoreMenu(); window.pasteFromClipboard();">
+                <div>📋 Keep・メモから貼り付け<small>コピーしたGoogle Keep等のメモをSTEP 1へ追加</small></div>
+                <span>›</span>
+            </button>
+            <label class="menu-item-btn">
+                <div>📁 音声ファイルから文字起こし<small>録音データ(.m4a / .mp3 / .wav)を読み込み（AI設定が必要）</small></div>
+                <span>›</span>
+                <input type="file" id="audio-file-input" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm" onchange="window.closeMoreMenu(); window.handleAudioFile(event);">
+            </label>
+            <label class="menu-item-btn">
+                <div>📄 テキストファイルを読み込み<small>保存済みの .txt / .md ファイルをSTEP 1へ読み込み</small></div>
+                <span>›</span>
+                <input type="file" id="text-file-input" accept=".txt,.md,.csv,.json,.html" onchange="window.closeMoreMenu(); window.handleTextFile(event);">
+            </label>
+        </div>
+
+        <div class="menu-group-label">保存・オフライン活用</div>
+        <div class="menu-list">
+            <button type="button" class="menu-item-btn" onclick="window.closeMoreMenu(); window.saveBothPatterns();">
+                <div>💾 2パターンまとめてファイル保存 (.txt)<small>USBメモリ移行・バックアップ用</small></div>
+                <span>›</span>
+            </button>
+            <button type="button" class="menu-item-btn" onclick="window.closeMoreMenu(); window.downloadAppHtml();">
+                <div>📥 オフライン用アプリ本体を保存 (.html)<small>ネットのないPCやUSBメモリでも使える単体ファイル</small></div>
+                <span>›</span>
+            </button>
+        </div>
+
+        <div class="menu-group-label">マニュアル・配布資料（PDF）</div>
+        <div class="menu-list">
+            <button type="button" class="menu-item-btn" onclick="window.openPdfResource('manual')">
+                <div>📖 図解入り操作マニュアル (PDF)<small>印刷や画面確認に使えるわかりやすい手順書</small></div>
+                <span>›</span>
+            </button>
+            <button type="button" class="menu-item-btn" onclick="window.openPdfResource('qr')">
+                <div>📱 スマホ登録用QRコード案内 (PDF)<small>スマホのホーム画面にアプリを追加するためのQR案内</small></div>
+                <span>›</span>
+            </button>
+        </div>
+
+        <div class="menu-group-label">高度な設定</div>
+        <div class="menu-list">
+            <button type="button" class="menu-item-btn" onclick="window.closeMoreMenu(); window.openSettingsModal();">
+                <div>🔑 AI高精度モード設定（Gemini APIキー）<small>ローカル即時モードOFF時のAI通信キーを管理</small></div>
+                <span>›</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- スマホ⇔PC リアルタイム連携モーダル -->
+<div class="modal-backdrop" id="pair-modal" onclick="if(event.target===this) window.closePairModal()">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 id="pair-modal-title">📱 スマホをPCのマイクにする</h3>
+            <button type="button" class="modal-close-x" onclick="window.closePairModal()">✕</button>
+        </div>
+
+        <!-- PC側（受信待機）ビュー -->
+        <div id="pair-host-view">
+            <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 10px;">
+                スマホで下のQRコードを読み取るか、スマホ版アプリで<strong>4桁の番号</strong>を入力すると、スマホで話した言葉がリアルタイムでPCの入力欄に届きます。
+            </p>
+            <div id="pair-localhost-notice" style="display: none; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; padding: 10px 12px; border-radius: 10px; font-size: 0.82rem; margin-bottom: 10px; line-height: 1.5;">
+                ⚠️ <strong>現在はPC内プレビュー（localhost）のため、スマホのカメラからは接続できません。</strong><br>
+                Web公開（HTTPS）するとスマホからそのまま繋がります。今すぐ動作を試す場合は下のボタンでテストできます。
+                <div style="margin-top: 8px;">
+                    <a id="pair-test-link" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-small" style="width: 100%;">🧪 PCの別タブで「スマホ役」を開いてテストする</a>
+                </div>
+            </div>
+            <div class="pair-qr-box">
+                <div id="pair-qr-canvas">準備中...</div>
+                <div style="font-size: 0.82rem; color: var(--text-muted); font-weight: 700;">接続番号（4桁）</div>
+                <div id="pair-code-text" class="pair-code-display">----</div>
+                <div id="pair-host-status" style="font-size: 0.84rem; color: var(--primary-hover); font-weight: 700;">⏳ 接続準備中...</div>
+            </div>
+            <p style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.5;">
+                🔒 端末同士の直接通信（WebRTC）を使うため、話した文章はサーバーに保存されません。個人情報は伏せてご利用ください。
+            </p>
+        </div>
+
+        <!-- スマホ側（番号入力接続）ビュー -->
+        <div id="pair-client-view" style="display: none;">
+            <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 10px;">
+                パソコン画面の「📱 スマホをマイクにする」に表示された<strong>4桁の接続番号</strong>を入力してください。
+            </p>
+            <div class="pair-input-row">
+                <input type="tel" id="pair-code-input" class="pair-code-input" maxlength="4" placeholder="1234" inputmode="numeric">
+                <button type="button" class="btn btn-primary" onclick="window.connectToHostByInput()">接続する</button>
+            </div>
+            <div id="pair-client-status" style="margin-top: 12px; font-size: 0.86rem; color: var(--primary-hover); font-weight: 700; min-height: 22px;"></div>
+            <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 12px; line-height: 1.5;">
+                💡 PC画面のQRコードをスマホのカメラで読み取ると、番号入力なしでそのまま自動でつながります。
+            </p>
+        </div>
+    </div>
 </div>
 
 <!-- AI設定モーダル -->
-<div class="modal-backdrop" id="settings-modal">
+<div class="modal-backdrop" id="settings-modal" onclick="if(event.target===this) window.closeSettingsModal()">
     <div class="modal-box">
-        <h3 style="margin-bottom: 10px; font-size: 1.1rem;">⚙️ AI通信設定（任意）</h3>
+        <div class="modal-header">
+            <h3>🔑 AI通信設定（任意）</h3>
+            <button type="button" class="modal-close-x" onclick="window.closeSettingsModal()">✕</button>
+        </div>
         <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;">
-            標準の「⚡ ローカル即時モード」はAPIキー不要・完全オフラインで動作します。保存したHTMLファイルから外部ブラウザでAI成形・音声ファイル文字起こしを使う場合のみ、Gemini APIキーを設定してください。
+            標準の「⚡ ローカル即時モード」はAPIキー不要・完全オフラインで動作します。AI高精度モードや音声ファイル文字起こしを使う場合のみ、Gemini APIキーを設定してください。
         </p>
-        <input type="password" id="api-key-input" placeholder="AIzaSy..." style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 14px;">
+        <input type="password" id="api-key-input" placeholder="AIzaSy..." style="width: 100%; padding: 11px; border: 1.5px solid var(--border); border-radius: 8px; margin-bottom: 14px; font-size: 1rem;">
         <div style="display: flex; justify-content: flex-end; gap: 8px;">
             <button type="button" class="btn btn-outline btn-small" onclick="window.closeSettingsModal()">閉じる</button>
             <button type="button" class="btn btn-primary btn-small" onclick="window.saveApiKey()">保存する</button>
@@ -650,42 +1036,34 @@
 
 <!-- コーチマーク（ガイドツアー）オーバーレイ要素 -->
 <div id="tour-spotlight-container">
-    <div id="tour-spotlight" class="tour-spotlight" style="top: 246.312px; left: 53px; width: 823px; height: 59.5469px;"></div>
-    <div id="tour-tooltip" class="tour-tooltip" role="dialog" aria-modal="true" style="top: 317.859px; left: 61px;">
+    <div id="tour-spotlight" class="tour-spotlight"></div>
+    <div id="tour-tooltip" class="tour-tooltip" role="dialog" aria-modal="true">
         <div class="tour-tooltip-header">
-            <span id="tour-step-counter" class="tour-step-badge">ガイド 1 / 6</span>
-            <button type="button" class="tour-close-btn" onclick="window.endTour()">✕ スキップ</button>
+            <span id="tour-step-counter" class="tour-step-badge">ガイド 1 / 4</span>
+            <button type="button" class="tour-close-btn" onclick="window.endTour()">✕ 閉じる</button>
         </div>
-        <div id="tour-title" class="tour-tooltip-title">① 4つの方法でテキストを入力</div>
-        <div id="tour-desc" class="tour-tooltip-desc">・🎤 音声入力：話した言葉がリアルタイムで入力欄へ文字起こしされます。
-・📁 音声ファイル読込：録音データ(m4a/mp3等)から文字起こしします。
-・📋 Keep・メモ貼付：コピーしたメモをワンタッチで貼り付けます。
-・📄 テキスト読込：保存済みのファイル(.txt等)を取り込みます。
-
-💡オフライン等でマイクが反応しない時は：
-入力欄を選び、PCは「Win＋Hキー」、スマホはキーボードのマイクから直接音声入力できます。</div>
+        <div id="tour-title" class="tour-tooltip-title"></div>
+        <div id="tour-desc" class="tour-tooltip-desc"></div>
         <div class="tour-tooltip-footer">
-            <div id="tour-dots" class="tour-dots"><span class="tour-dot current"></span><span class="tour-dot"></span><span class="tour-dot"></span><span class="tour-dot"></span><span class="tour-dot"></span><span class="tour-dot"></span></div>
+            <div id="tour-dots" class="tour-dots"></div>
             <div style="display: flex; gap: 6px;">
-                <button type="button" id="tour-prev-btn" class="btn btn-outline btn-small" onclick="window.prevTourStep()" style="visibility: hidden;">◀ 前へ</button>
+                <button type="button" id="tour-prev-btn" class="btn btn-outline btn-small" onclick="window.prevTourStep()">◀ 前へ</button>
                 <button type="button" id="tour-next-btn" class="btn btn-primary btn-small" onclick="window.nextTourStep()">次へ ▶</button>
             </div>
         </div>
     </div>
 </div>
 
-<!-- ========================================== -->
-<!-- JavaScript -->
-<!-- ========================================== -->
 <script>
-    const apiKey = ""; // Canvas runtime automatically injects if empty
+    const apiKey = "";
     const AUTOSAVE_KEY = 'carelog_migiude2_autosave';
     const API_STORAGE_KEY = 'carelog_migiude2_apikey';
     const TOUR_DONE_KEY = 'carelog_migiude2_tour_seen';
+    const PAIR_PREFIX = 'omakase-carelog-v2-';
 
     let currentRecordType = '支援経過記録';
 
-    // トースト通知（alert/confirmを使わない安全なメッセージ表示）
+    // トースト通知
     window.showMessage = function(msg) {
         const existing = document.getElementById('carelog-toast');
         if (existing) existing.remove();
@@ -693,12 +1071,12 @@
         const toast = document.createElement('div');
         toast.id = 'carelog-toast';
         toast.textContent = msg;
-        toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.92);color:#fff;padding:12px 22px;border-radius:8px;z-index:10000;box-shadow:0 6px 16px rgba(0,0,0,0.25);font-size:0.92rem;font-weight:600;white-space:pre-wrap;text-align:center;max-width:90vw;transition:opacity 0.3s;';
+        toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.94);color:#fff;padding:12px 20px;border-radius:10px;z-index:10000;box-shadow:0 8px 20px rgba(0,0,0,0.28);font-size:0.92rem;font-weight:700;white-space:pre-wrap;text-align:center;max-width:92vw;transition:opacity 0.3s;';
         document.body.appendChild(toast);
         setTimeout(() => {
             toast.style.opacity = '0';
             setTimeout(() => toast.remove(), 300);
-        }, 2600);
+        }, 2800);
     };
 
     const rawInput = document.getElementById('raw-input');
@@ -713,6 +1091,7 @@
         if (saved) rawInput.value = saved;
     } catch (e) {}
 
+    let autosaveTimer = null;
     function saveAuto(val) {
         try {
             if (!val.trim()) {
@@ -722,7 +1101,8 @@
             }
             if (autosaveNotice) {
                 autosaveNotice.style.display = 'inline';
-                setTimeout(() => { autosaveNotice.style.display = 'none'; }, 1800);
+                clearTimeout(autosaveTimer);
+                autosaveTimer = setTimeout(() => { autosaveNotice.style.display = 'none'; }, 1800);
             }
         } catch (e) {}
     }
@@ -732,6 +1112,7 @@
             baseTextBeforeSpeech = rawInput.value;
         }
         saveAuto(rawInput.value);
+        sendTextToPairedPeer(rawInput.value);
     });
 
     // 2. サンプル入力＆クリアボタン
@@ -740,6 +1121,7 @@
         rawInput.value = sample;
         baseTextBeforeSpeech = sample;
         saveAuto(sample);
+        sendTextToPairedPeer(sample);
         window.showMessage("📝 サンプル文章を入力しました。STEP 2のボタンを押して成形をお試しください。");
     };
 
@@ -748,6 +1130,7 @@
         rawInput.value = '';
         baseTextBeforeSpeech = '';
         try { localStorage.removeItem(AUTOSAVE_KEY); } catch (e) {}
+        sendTextToPairedPeer('');
         window.clearResults(true);
         window.showMessage("🗑️ 入力内容と出力結果をクリアしました。");
     };
@@ -760,10 +1143,12 @@
         }
     };
 
-    // 3. リアルタイム音声入力（編集画面に連動）
+    // 3. リアルタイム音声入力（無音で途切れにくい自動再開対応）
     let recognition = null;
     let isRecording = false;
+    let manualStopRequested = false;
     let baseTextBeforeSpeech = '';
+    let restartAttempts = 0;
 
     function initSpeech() {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -775,6 +1160,7 @@
         rec.interimResults = true;
 
         rec.onresult = (event) => {
+            restartAttempts = 0;
             let confirmedChunk = '';
             let interimChunk = '';
 
@@ -795,24 +1181,42 @@
                     : confirmedChunk;
             }
 
-            // 話している途中の文字も直接テキストエリア（編集画面）にリアルタイム連動表示
-            const previewText = interimChunk ? (baseTextBeforeSpeech ? baseTextBeforeSpeech + interimChunk : interimChunk) : baseTextBeforeSpeech;
+            const previewText = interimChunk
+                ? (baseTextBeforeSpeech ? baseTextBeforeSpeech + interimChunk : interimChunk)
+                : baseTextBeforeSpeech;
             rawInput.value = previewText;
             rawInput.scrollTop = rawInput.scrollHeight;
             saveAuto(baseTextBeforeSpeech);
+            sendTextToPairedPeer(previewText);
         };
 
         rec.onerror = (event) => {
+            if (event.error === 'no-speech' && isRecording && !manualStopRequested) {
+                // 無音タイムアウト時は onend 側で自動再開させる
+                return;
+            }
             stopSpeechRecognition();
-            if (event.error === 'not-allowed') {
+            if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
                 window.showMessage("マイクの使用が許可されていません。ブラウザのマイク設定を許可してください。");
+            } else if (event.error === 'audio-capture') {
+                window.showMessage("マイクが見つかりませんでした。PCにマイクが接続されているか確認するか、「📱 スマホをマイクにする」をお試しください。");
             } else {
                 window.showMessage("音声認識を停止しました（" + event.error + "）");
             }
         };
 
         rec.onend = () => {
-            if (isRecording) {
+            if (isRecording && !manualStopRequested && restartAttempts < 8) {
+                restartAttempts++;
+                setTimeout(() => {
+                    if (!isRecording || manualStopRequested) return;
+                    try {
+                        rec.start();
+                    } catch (e) {
+                        stopSpeechRecognition();
+                    }
+                }, 250);
+            } else if (isRecording) {
                 stopSpeechRecognition();
             }
         };
@@ -822,6 +1226,7 @@
 
     window.toggleSpeechRecognition = function() {
         if (isRecording) {
+            manualStopRequested = true;
             stopSpeechRecognition();
             window.showMessage("⏹ 音声入力を停止しました。");
         } else {
@@ -831,19 +1236,21 @@
 
     function startSpeechRecognition() {
         if (!window.isSecureContext && location.protocol === 'file:') {
-            window.showMessage("ローカルファイル起動ではブラウザ制限によりマイクボタンが使えない場合があります。\n入力欄をタップし、スマホのキーボードの「🎤マイク」から音声入力してください。");
+            window.showMessage("ローカルファイル起動ではブラウザ制限によりマイクボタンが使えない場合があります。\n入力欄を選び、PCは「Win＋H」、スマホはキーボードの「🎤マイク」をご利用ください。");
         }
         if (!recognition) recognition = initSpeech();
         if (!recognition) {
-            window.showMessage("このブラウザは音声認識ボタンに未対応です。\nSafari / Chromeで開くか、スマホのキーボードの「🎤マイク」から音声入力してください。");
+            window.showMessage("このブラウザは音声認識ボタンに未対応です。\nSafari / Chromeで開くか、キーボードの「🎤マイク」から音声入力してください。");
             return;
         }
         try {
+            manualStopRequested = false;
+            restartAttempts = 0;
             baseTextBeforeSpeech = rawInput.value.trim();
             recognition.start();
             isRecording = true;
             micBtn.innerHTML = '⏹ 音声入力ストップ';
-            micBtn.className = 'btn btn-recording';
+            micBtn.className = 'btn btn-recording btn-large btn-mic-main';
             rawInput.classList.add('recording-active-box');
             recordingStatus.style.display = 'inline';
         } catch (e) {
@@ -854,11 +1261,12 @@
 
     function stopSpeechRecognition() {
         isRecording = false;
+        manualStopRequested = true;
         if (recognition) {
             try { recognition.stop(); } catch (e) {}
         }
         micBtn.innerHTML = '🎤 音声入力スタート';
-        micBtn.className = 'btn btn-primary';
+        micBtn.className = 'btn btn-primary btn-large btn-mic-main';
         rawInput.classList.remove('recording-active-box');
         recordingStatus.style.display = 'none';
     }
@@ -882,6 +1290,12 @@
             return;
         }
 
+        const key = getActiveApiKey();
+        if (!key) {
+            window.showMessage("音声ファイルの文字起こしには「⚙️ その他・設定 → AI高精度モード設定」でGemini APIキーの設定が必要です。");
+            return;
+        }
+
         window.showMessage(`🎵 「${file.name}」の文字起こしを開始しています...`);
         try {
             const base64Data = await new Promise((resolve, reject) => {
@@ -891,7 +1305,6 @@
                 reader.readAsDataURL(file);
             });
 
-            const key = getActiveApiKey();
             const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${key}`;
             const payload = {
                 contents: [{
@@ -914,12 +1327,13 @@
                 rawInput.value = (rawInput.value.trim() ? rawInput.value.trim() + '\n' : '') + transcript.trim();
                 baseTextBeforeSpeech = rawInput.value;
                 saveAuto(rawInput.value);
+                sendTextToPairedPeer(rawInput.value);
                 window.showMessage("✅ 音声ファイルの文字起こしが完了しました！");
             } else {
                 window.showMessage("音声の文字起こし結果を取得できませんでした。");
             }
         } catch (err) {
-            window.showMessage("音声ファイルの処理中に通信エラーが発生しました。AI設定のAPIキーや通信状況をご確認ください。");
+            window.showMessage("音声ファイルの処理中に通信エラーが発生しました。APIキーや通信状況をご確認ください。");
         }
     };
 
@@ -930,6 +1344,7 @@
                 rawInput.value = (rawInput.value.trim() ? rawInput.value.trim() + '\n' : '') + text.trim();
                 baseTextBeforeSpeech = rawInput.value;
                 saveAuto(rawInput.value);
+                sendTextToPairedPeer(rawInput.value);
                 window.showMessage("📋 コピーしていたメモを貼り付けました。");
             } else {
                 window.showMessage("クリップボードにテキストがありません。");
@@ -954,13 +1369,14 @@
             rawInput.value = (rawInput.value.trim() ? rawInput.value.trim() + '\n' : '') + content.trim();
             baseTextBeforeSpeech = rawInput.value;
             saveAuto(rawInput.value);
+            sendTextToPairedPeer(rawInput.value);
             window.showMessage(`📄 「${file.name}」を読み込みました。`);
         };
         reader.readAsText(file, 'UTF-8');
         event.target.value = '';
     };
 
-    // テキストエリアへのドラッグ＆ドロップ対応（音声・テキストファイル両方に対応）
+    // ドラッグ＆ドロップ対応
     rawInput.addEventListener('dragover', (e) => {
         e.preventDefault();
         rawInput.style.borderColor = '#0284c7';
@@ -1000,10 +1416,8 @@
             .map(s => toPoliteCareSentence(s))
             .filter(Boolean);
 
-        // パターン2：どの種類でも見出し・箇条書き記号を一切使わない自然な平文
         const pattern2 = sentences.join('');
 
-        // パターン1：目的別の【見出し】＋「・」箇条書き
         const stateList = [];
         const voiceList = [];
         const actionList = [];
@@ -1037,23 +1451,15 @@
         }
 
         const blocks = [];
-        if (stateList.length > 0) {
-            blocks.push(h1 + '\n' + stateList.map(line => '・' + line).join('\n'));
-        }
-        if (voiceList.length > 0) {
-            blocks.push(h2 + '\n' + voiceList.map(line => '・' + line).join('\n'));
-        }
-        if (actionList.length > 0) {
-            blocks.push(h3 + '\n' + actionList.map(line => '・' + line).join('\n'));
-        }
+        if (stateList.length > 0) blocks.push(h1 + '\n' + stateList.map(line => '・' + line).join('\n'));
+        if (voiceList.length > 0) blocks.push(h2 + '\n' + voiceList.map(line => '・' + line).join('\n'));
+        if (actionList.length > 0) blocks.push(h3 + '\n' + actionList.map(line => '・' + line).join('\n'));
 
-        // 万が一1つのカテゴリにしか入らなかった場合でも見やすく箇条書き化
         if (blocks.length === 0) {
             blocks.push(`【${typeStr}】\n` + sentences.map(line => '・' + line).join('\n'));
         }
 
-        const pattern1 = blocks.join('\n\n');
-        return { pattern1, pattern2 };
+        return { pattern1: blocks.join('\n\n'), pattern2 };
     }
 
     window.formatText = async function(typeStr) {
@@ -1067,16 +1473,15 @@
         const out1 = document.getElementById('out-pattern1');
         const out2 = document.getElementById('out-pattern2');
 
-        // ローカル即時モード（またはオフライン時）は0秒で即座に成形
         if (localModeToggle.checked || !navigator.onLine) {
             const res = buildLocalDualPatterns(text, typeStr);
             out1.value = res.pattern1;
             out2.value = res.pattern2;
-            window.showMessage(`✨ 「${typeStr}」の2パターン（箇条書き・平文）を作成しました！`);
+            window.showMessage(`✨ 「${typeStr}」の2パターンを作成しました！`);
+            document.getElementById('step3').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             return;
         }
 
-        // AI高精度モード
         out1.value = "AIで成形中です...";
         out2.value = "AIで成形中です...";
 
@@ -1127,15 +1532,14 @@ ${text}`;
             }
             throw new Error("Empty AI response");
         } catch (err) {
-            // AI通信失敗時はローカル成形へ自動フォールバック
             const fallback = buildLocalDualPatterns(text, typeStr);
             out1.value = fallback.pattern1;
             out2.value = fallback.pattern2;
-            window.showMessage("通信エラーのため、内蔵のローカル即時モードで2パターンを作成しました。");
+            window.showMessage("通信エラーのため、ローカル即時モードで2パターンを作成しました。");
         }
     };
 
-    // 6. ワンタッチコピー＆USB用ファイル保存（BOM付きUTF-8 + CRLF）
+    // 6. ワンタッチコピー ＆ Keep・PCへ送る（スマホ共有） ＆ ファイル保存
     window.copyText = async function(elementId) {
         const textarea = document.getElementById(elementId);
         if (!textarea || !textarea.value.trim() || textarea.value.includes("成形中です")) {
@@ -1151,7 +1555,6 @@ ${text}`;
             }
         } catch (e) {}
 
-        // フォールバック（非HTTPS・一部スマホブラウザ向け）
         try {
             textarea.focus();
             textarea.select();
@@ -1163,6 +1566,37 @@ ${text}`;
             }
         } catch (e) {}
         window.showMessage("コピーに失敗しました。枠内の文章を長押ししてコピーしてください。");
+    };
+
+    // スマホ向け：Web Share API で Google Keep / メール / チャット等へ1タップ送信
+    window.shareToPc = async function(elementId, suffix) {
+        const textarea = document.getElementById(elementId);
+        if (!textarea || !textarea.value.trim() || textarea.value.includes("成形中です")) {
+            window.showMessage("送る文章がまだ作成されていません。STEP 2のボタンを押してください。");
+            return;
+        }
+        const text = textarea.value.trim();
+        const dateStr = new Date().toLocaleDateString('ja-JP');
+        const shareTitle = `${currentRecordType}（${dateStr}）`;
+
+        if (navigator.share) {
+            try {
+                await navigator.share({
+                    title: shareTitle,
+                    text: text
+                });
+                window.showMessage("📤 送信・共有しました！");
+                return;
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+            }
+        }
+
+        // Web Share API 非対応環境ではメール作成画面を開く
+        const subject = encodeURIComponent(shareTitle);
+        const body = encodeURIComponent(text);
+        window.location.href = `mailto:?subject=${subject}&body=${body}`;
+        window.showMessage("📧 メール作成画面を開きました。ご自身のPC宛に送信してください。");
     };
 
     function downloadTxtFile(content, filename) {
@@ -1187,7 +1621,7 @@ ${text}`;
         }
         const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
         downloadTxtFile(val, `${currentRecordType}_${suffix}_${dateStr}.txt`);
-        window.showMessage("💾 USBメモリ・PC移行用のテキストファイル(.txt)を保存しました。");
+        window.showMessage("💾 テキストファイル(.txt)を保存しました。");
     };
 
     window.saveBothPatterns = function() {
@@ -1203,14 +1637,259 @@ ${text}`;
         window.showMessage("💾 2パターンまとめたテキストファイル(.txt)を保存しました。");
     };
 
-    // 7. アプリ本体をクリーンな単体HTMLとして保存
+    // 7. スマホ⇔PC リアルタイム音声連携（WebRTC / PeerJS）
+    let peerInstance = null;
+    let activeConn = null;
+    let pairRole = null; // 'host' (PC受信) or 'client' (スマホ送信)
+
+    const syncBanner = document.getElementById('sync-banner');
+    const syncBannerText = document.getElementById('sync-banner-text');
+
+    function updateSyncBanner(connected, role) {
+        if (connected) {
+            syncBanner.classList.add('active');
+            syncBannerText.textContent = role === 'host'
+                ? 'スマホ連携中：スマホで話した内容が下の枠にリアルタイム入力されます'
+                : 'PCと連携中：ここで話した内容がリアルタイムでPCに届きます';
+        } else {
+            syncBanner.classList.remove('active');
+        }
+    }
+
+    function sendTextToPairedPeer(text) {
+        if (activeConn && activeConn.open && pairRole === 'client') {
+            try {
+                activeConn.send({ type: 'text', value: text });
+            } catch (e) {}
+        }
+    }
+
+    function cleanupPeer() {
+        if (activeConn) {
+            try { activeConn.close(); } catch (e) {}
+            activeConn = null;
+        }
+        if (peerInstance) {
+            try { peerInstance.destroy(); } catch (e) {}
+            peerInstance = null;
+        }
+        pairRole = null;
+        updateSyncBanner(false, null);
+    }
+
+    window.disconnectPeer = function() {
+        cleanupPeer();
+        window.showMessage("🔌 スマホ・PC連携を切断しました。");
+    };
+
+    window.openPairModal = function(mode) {
+        if (!navigator.onLine) {
+            window.showMessage("スマホ⇔PCリアルタイム連携にはインターネット接続が必要です。");
+            return;
+        }
+        if (typeof Peer === 'undefined') {
+            window.showMessage("連携機能を読み込み中です。数秒後にもう一度お試しください。");
+            return;
+        }
+
+        const modal = document.getElementById('pair-modal');
+        const hostView = document.getElementById('pair-host-view');
+        const clientView = document.getElementById('pair-client-view');
+        const titleEl = document.getElementById('pair-modal-title');
+
+        modal.classList.add('active');
+
+        if (mode === 'host') {
+            titleEl.textContent = '📱 スマホをPCのマイクにする';
+            hostView.style.display = 'block';
+            clientView.style.display = 'none';
+            startHostPairing();
+        } else {
+            titleEl.textContent = '🔗 PCとリアルタイム連携する';
+            hostView.style.display = 'none';
+            clientView.style.display = 'block';
+            document.getElementById('pair-client-status').textContent = '';
+            document.getElementById('pair-code-input').value = '';
+            setTimeout(() => document.getElementById('pair-code-input').focus(), 100);
+        }
+    };
+
+    window.closePairModal = function() {
+        document.getElementById('pair-modal').classList.remove('active');
+    };
+
+    function startHostPairing() {
+        cleanupPeer();
+        pairRole = 'host';
+
+        const code = String(Math.floor(1000 + Math.random() * 9000));
+        const peerId = PAIR_PREFIX + code;
+        const codeEl = document.getElementById('pair-code-text');
+        const statusEl = document.getElementById('pair-host-status');
+        const qrContainer = document.getElementById('pair-qr-canvas');
+
+        codeEl.textContent = code;
+        statusEl.textContent = '⏳ 接続サーバーへ準備中...';
+        qrContainer.innerHTML = '';
+
+        const baseUrl = window.location.origin + window.location.pathname;
+        const pairUrl = `${baseUrl}?pair=${code}`;
+
+        const localhostNotice = document.getElementById('pair-localhost-notice');
+        const testLink = document.getElementById('pair-test-link');
+        const isLocalPreview = /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname) || window.location.protocol === 'file:';
+        if (localhostNotice && testLink) {
+            if (isLocalPreview) {
+                localhostNotice.style.display = 'block';
+                testLink.href = pairUrl;
+            } else {
+                localhostNotice.style.display = 'none';
+            }
+        }
+
+        if (typeof QRCode !== 'undefined') {
+            try {
+                new QRCode(qrContainer, {
+                    text: pairUrl,
+                    width: 164,
+                    height: 164,
+                    colorDark: "#0f172a",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            } catch (e) {
+                qrContainer.textContent = '下の4桁番号を入力してください';
+            }
+        } else {
+            qrContainer.textContent = '下の4桁番号を入力してください';
+        }
+
+        try {
+            peerInstance = new Peer(peerId);
+            peerInstance.on('open', () => {
+                statusEl.textContent = '🟢 準備完了！スマホの読み取り・番号入力を待っています...';
+            });
+            peerInstance.on('connection', (conn) => {
+                activeConn = conn;
+                conn.on('open', () => {
+                    updateSyncBanner(true, 'host');
+                    window.closePairModal();
+                    window.showMessage("🟢 スマホとつながりました！スマホで話すとリアルタイムで入力されます。");
+                });
+                conn.on('data', (data) => {
+                    if (data && data.type === 'text') {
+                        rawInput.value = data.value;
+                        baseTextBeforeSpeech = data.value;
+                        rawInput.scrollTop = rawInput.scrollHeight;
+                        saveAuto(data.value);
+                    }
+                });
+                conn.on('close', () => {
+                    updateSyncBanner(false, null);
+                    window.showMessage("スマホとの連携が終了しました。");
+                });
+            });
+            peerInstance.on('error', (err) => {
+                statusEl.textContent = '⚠️ 接続準備に失敗しました（通信環境をご確認ください）';
+            });
+        } catch (e) {
+            statusEl.textContent = '⚠️ 連携機能の起動に失敗しました。';
+        }
+    }
+
+    window.connectToHostByInput = function() {
+        const code = document.getElementById('pair-code-input').value.trim();
+        if (!/^\d{4}$/.test(code)) {
+            document.getElementById('pair-client-status').textContent = '⚠️ 4桁の数字を入力してください。';
+            return;
+        }
+        connectToHost(code);
+    };
+
+    function connectToHost(code) {
+        if (typeof Peer === 'undefined') {
+            setTimeout(() => connectToHost(code), 600);
+            return;
+        }
+        cleanupPeer();
+        pairRole = 'client';
+        const statusEl = document.getElementById('pair-client-status');
+        if (statusEl) statusEl.textContent = `⏳ 番号 ${code} のPCに接続中...`;
+
+        try {
+            peerInstance = new Peer();
+            peerInstance.on('open', () => {
+                const conn = peerInstance.connect(PAIR_PREFIX + code, { reliable: true });
+                activeConn = conn;
+
+                const timeout = setTimeout(() => {
+                    if (!conn.open) {
+                        if (statusEl) statusEl.textContent = '⚠️ PCが見つかりませんでした。番号を確認してください。';
+                    }
+                }, 9000);
+
+                conn.on('open', () => {
+                    clearTimeout(timeout);
+                    updateSyncBanner(true, 'client');
+                    window.closePairModal();
+                    window.showMessage("🟢 PCとつながりました！🎤音声入力スタートを押して話してください。");
+                    if (rawInput.value.trim()) {
+                        sendTextToPairedPeer(rawInput.value);
+                    }
+                });
+                conn.on('close', () => {
+                    updateSyncBanner(false, null);
+                    window.showMessage("PCとの連携が終了しました。");
+                });
+                conn.on('error', () => {
+                    clearTimeout(timeout);
+                    if (statusEl) statusEl.textContent = '⚠️ 接続に失敗しました。PC側の画面が開いているか確認してください。';
+                });
+            });
+            peerInstance.on('error', () => {
+                if (statusEl) statusEl.textContent = '⚠️ 接続できませんでした。番号や通信環境を確認してください。';
+            });
+        } catch (e) {
+            if (statusEl) statusEl.textContent = '⚠️ 連携の開始に失敗しました。';
+        }
+    }
+
+    // URLに ?pair=1234 がある場合は自動でPCへ接続
+    window.addEventListener('load', () => {
+        const params = new URLSearchParams(window.location.search);
+        const autoPairCode = params.get('pair');
+        if (autoPairCode && /^\d{4}$/.test(autoPairCode)) {
+            window.showMessage(`🔗 PC（番号：${autoPairCode}）へ自動接続しています...`);
+            connectToHost(autoPairCode);
+        }
+    });
+
+    // 8. その他メニュー・PDF資料・AI設定・アプリ本体保存
+    window.openMoreMenu = function() {
+        document.getElementById('more-menu-modal').classList.add('active');
+    };
+    window.closeMoreMenu = function() {
+        document.getElementById('more-menu-modal').classList.remove('active');
+    };
+
+    window.openPdfResource = function(kind) {
+        window.closeMoreMenu();
+        // ▼ 全改修完了後に最新のPDFファイルを web公開用/ へ配置して紐づけます
+        const files = {
+            manual: './manual.pdf',
+            qr: './qr_guide.pdf'
+        };
+        const label = kind === 'manual' ? '図解入り操作マニュアル' : 'スマホ登録用QRコード案内';
+        window.showMessage(`📄 「${label} (PDF)」はアプリ改修完了後に最新版を紐づけます。`);
+    };
+
     window.downloadAppHtml = function() {
         const clone = document.documentElement.cloneNode(true);
-        clone.querySelectorAll('[data-bard-client-injected="true"]').forEach(el => el.remove());
         const toast = clone.querySelector('#carelog-toast');
         if (toast) toast.remove();
-        const modal = clone.querySelector('#settings-modal');
-        if (modal) modal.classList.remove('active');
+        clone.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('active'));
+        const banner = clone.querySelector('#sync-banner');
+        if (banner) banner.classList.remove('active');
 
         const rawEl = clone.querySelector('#raw-input');
         const out1El = clone.querySelector('#out-pattern1');
@@ -1219,7 +1898,6 @@ ${text}`;
         if (out1El) out1El.textContent = '';
         if (out2El) out2El.textContent = '';
 
-        // ツアー表示中だった場合は閉じた状態で保存
         const spotlight = clone.querySelector('#tour-spotlight');
         const tooltip = clone.querySelector('#tour-tooltip');
         if (spotlight) spotlight.className = 'tour-spotlight';
@@ -1235,21 +1913,18 @@ ${text}`;
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        window.showMessage("📥 アプリ本体(.html)を保存しました。USBメモリやPCのデスクトップに置いてオフラインでも使用できます。");
+        window.showMessage("📥 オフライン用アプリ本体(.html)を保存しました。");
     };
 
-    // 8. AI設定モーダル
     window.openSettingsModal = function() {
         try {
             document.getElementById('api-key-input').value = localStorage.getItem(API_STORAGE_KEY) || '';
         } catch (e) {}
         document.getElementById('settings-modal').classList.add('active');
     };
-
     window.closeSettingsModal = function() {
         document.getElementById('settings-modal').classList.remove('active');
     };
-
     window.saveApiKey = function() {
         const val = document.getElementById('api-key-input').value.trim();
         try {
@@ -1257,42 +1932,30 @@ ${text}`;
             else localStorage.removeItem(API_STORAGE_KEY);
         } catch (e) {}
         window.closeSettingsModal();
-        window.showMessage("⚙️ AI通信設定を保存しました。");
+        window.showMessage("🔑 AI通信設定を保存しました。");
     };
 
-    // ==========================================
-    // 9. コーチマーク（ステップ式ガイドツアー）実装
-    // ==========================================
+    // 9. コーチマーク（ガイドツアー：シンプル4ステップ）
     const tourSteps = [
         {
             targetId: 'tour-step1-inputs',
-            title: '① 4つの方法でテキストを入力',
-            desc: '・🎤 音声入力：話した言葉がリアルタイムで入力欄へ文字起こしされます。\n・📁 音声ファイル読込：録音データ(m4a/mp3等)から文字起こしします。\n・📋 Keep・メモ貼付：コピーしたメモをワンタッチで貼り付けます。\n・📄 テキスト読込：保存済みのファイル(.txt等)を取り込みます。\n\n💡オフライン等でマイクが反応しない時は：\n入力欄を選び、PCは「Win＋Hキー」、スマホはキーボードのマイクから直接音声入力できます。'
-        },
-        {
-            targetId: 'tour-step1-actions',
-            title: '② サンプル入力＆クリアボタン',
-            desc: '初めて操作を試すときは「📝 サンプル入力」を押すとテスト用の訪問メモが入ります。内容を消して最初からやり直すときは「🗑️ クリア」を押してください。'
+            title: '① 話す（またはスマホをマイク連携）',
+            desc: '「🎤 音声入力スタート」を押して話すだけで文字起こしされます。\nPCにマイクがない時は「📱 スマホをマイクにする」からQRコードを読むと、スマホで話した内容がPCへリアルタイムで届きます。'
         },
         {
             targetId: 'tour-step2-buttons',
-            title: '③ 記録の種類を選んで自動成形',
-            desc: '「支援経過記録」「モニタリング」「担当者会議録」「その他テキスト」の4つから選ぶだけで、書類に合わせた構成へ自動的に整理されます。'
-        },
-        {
-            targetId: 'tour-step2-mode',
-            title: '④ ローカル即時モード（ネット不要）',
-            desc: 'チェックが入っている時は、インターネット通信を使わず待ち時間0秒で即座に成形します。オフラインの業務用PCでもエラーなく確実に動作します。'
+            title: '② 記録の種類を選ぶだけ',
+            desc: '「支援経過記録」「モニタリング」「担当者会議録」「その他テキスト」の4つから選ぶと、見出し付き（箇条書き）と平文の2パターンが一瞬で作られます。'
         },
         {
             targetId: 'tour-step3-outputs',
-            title: '⑤ 2パターン同時生成＆ワンタッチコピー',
-            desc: '「項目付き形式（箇条書き）」と「平文形式（文章のみ）」が同時に作られます。「📋 介護ソフトへワンタッチコピー」でそのまま貼り付けられるほか、「💾 USB保存(.txt)」でスマホからUSBメモリ経由でPCへ移すことも可能です。'
+            title: '③ コピーまたはKeep・PCへ送る',
+            desc: 'PCでは「📋 介護ソフトへワンタッチコピー」、スマホでは「📤 Keep・PCへ送る」からGoogle Keepやメールに1タップで送れます。'
         },
         {
-            targetId: 'tour-header-save',
-            title: '⑥ アプリ本体を保存してオフライン活用',
-            desc: '画面一番下の目立たないボタンから、アプリ自体を1つのHTMLファイルとして保存できます。USBメモリや業務用PCにコピーしておけば、いつでもオフライン環境で起動できます。'
+            targetId: 'tour-menu-btn',
+            title: '④ その他の便利な機能はこちら',
+            desc: 'Keepからの貼り付け、音声・テキスト読込、オフライン用HTMLの保存、PDFマニュアルやAI設定はすべて右上の「⚙️ その他・設定」にまとめています。'
         }
     ];
 
@@ -1317,15 +1980,13 @@ ${text}`;
         const rect = target.getBoundingClientRect();
         const pad = 8;
 
-        // スポットライト枠の配置
         spotlightEl.style.top = `${Math.max(4, rect.top - pad)}px`;
         spotlightEl.style.left = `${Math.max(4, rect.left - pad)}px`;
         spotlightEl.style.width = `${Math.min(window.innerWidth - 8, rect.width + pad * 2)}px`;
         spotlightEl.style.height = `${rect.height + pad * 2}px`;
 
-        // ツールチップの位置計算（画面内に収まるよう自動調整）
         const tooltipWidth = tooltipEl.offsetWidth || 350;
-        const tooltipHeight = tooltipEl.offsetHeight || 200;
+        const tooltipHeight = tooltipEl.offsetHeight || 190;
         const viewportW = window.innerWidth;
         const viewportH = window.innerHeight;
 
@@ -1356,7 +2017,6 @@ ${text}`;
         tourTitleEl.textContent = step.title;
         tourDescEl.textContent = step.desc;
 
-        // ドットインジケーターの更新
         tourDotsEl.innerHTML = '';
         tourSteps.forEach((_, idx) => {
             const dot = document.createElement('span');
@@ -1379,7 +2039,6 @@ ${text}`;
         tooltipEl.classList.add('active');
         renderTourStep();
     };
-
     window.nextTourStep = function() {
         if (currentTourIndex < tourSteps.length - 1) {
             currentTourIndex++;
@@ -1388,29 +2047,25 @@ ${text}`;
             window.endTour(true);
         }
     };
-
     window.prevTourStep = function() {
         if (currentTourIndex > 0) {
             currentTourIndex--;
             renderTourStep();
         }
     };
-
     window.endTour = function(completed) {
         isTourActive = false;
         spotlightEl.classList.remove('active');
         tooltipEl.classList.remove('active');
-        try {
-            localStorage.setItem(TOUR_DONE_KEY, '1');
-        } catch (e) {}
+        try { localStorage.setItem(TOUR_DONE_KEY, '1'); } catch (e) {}
         if (completed) {
-            window.showMessage("🎉 ガイドが完了しました！右上の「❓ 使い方ガイド」からいつでも再確認できます。");
+            window.showMessage("🎉 ガイドが完了しました！");
         }
     };
 
     window.addEventListener('resize', positionTourElements);
     window.addEventListener('scroll', positionTourElements, { passive: true });
-    // 使い方ガイドは右上の「❓ 使い方ガイド」ボタン押下時のみ表示する
 </script>
 
-</body></html>
+</body>
+</html>
