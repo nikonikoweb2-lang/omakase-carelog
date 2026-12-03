@@ -427,13 +427,21 @@
             justify-content: space-between;
             align-items: center;
             gap: 6px;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
+            min-height: 28px;
         }
 
         .output-title {
             font-weight: 800;
-            font-size: 0.95rem;
+            font-size: 0.92rem;
             color: var(--text-main);
+            white-space: nowrap;
+        }
+
+        .output-sub-label {
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            white-space: nowrap;
         }
 
         .output-actions {
@@ -497,20 +505,24 @@
         .modal-box {
             background: #fff;
             border-radius: 16px;
-            padding: 22px;
+            padding: 0 22px 22px;
             width: 100%;
             max-width: 480px;
-            max-height: 88vh;
+            max-height: 85vh;
             overflow-y: auto;
             box-shadow: 0 18px 40px rgba(15, 23, 42, 0.25);
         }
 
         .modal-header {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: #fff;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 14px;
-            padding-bottom: 10px;
+            margin: 0 -22px 14px;
+            padding: 18px 22px 12px;
             border-bottom: 1px solid #e2e8f0;
         }
 
@@ -736,7 +748,12 @@
                 border-radius: 11px;
             }
             .title-group h1 {
-                font-size: 1.15rem;
+                font-size: 1.05rem;
+                word-break: keep-all;
+                overflow-wrap: anywhere;
+            }
+            .title-group p {
+                font-size: 0.78rem;
             }
             .step-section {
                 padding: 14px;
@@ -748,8 +765,11 @@
             .step1-primary-actions {
                 flex-direction: column;
             }
-            .step1-primary-actions .btn {
+            .step1-primary-actions .btn,
+            .step1-primary-actions .btn-mic-main,
+            .step1-primary-actions .btn-sync-side {
                 width: 100%;
+                flex: 0 0 auto;
             }
             textarea {
                 font-size: 16px; /* iOS自動ズーム防止 */
@@ -833,6 +853,11 @@
                 <span class="mobile-only mobile-only-block">⭐ <strong>精度重視のおすすめ：</strong>下の枠をタップし、<strong>キーボードの「🎤マイク」</strong> で話すと誤変換が少なくなります（PC連携中もリアルタイムで届きます）。</span>
             </div>
 
+            <div id="remaining-text-alert" style="display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: #fffbeb; border: 1.5px solid #f59e0b; color: #92400e; padding: 9px 12px; border-radius: 10px; font-size: 0.84rem; font-weight: 700; margin-bottom: 10px;">
+                <span>⚠️ 前の入力内容が残っています。別の方の記録を始める前にクリアしてください。</span>
+                <button type="button" class="btn btn-danger-outline btn-small" style="min-height: 32px; padding: 4px 12px; font-size: 0.8rem;" onclick="window.clearInput()">🗑️ 今すぐクリア</button>
+            </div>
+
             <textarea id="raw-input" rows="6" placeholder="ここに話した内容やメモがリアルタイムで入力されます。
 （例：血圧132の78、脈拍68。今日は表情が明るく、デイサービスでの入浴も気持ちよかったと話されていた。ご家族より来週のショートステイ利用について確認あり。）"></textarea>
 
@@ -880,7 +905,7 @@
             </div>
 
             <!-- 無料AI（Gemini）清書ボタン（API課金なし） -->
-            <div style="margin-top: 14px; padding-top: 14px; border-top: 1px dashed #cbd5e1; display: flex; flex-direction: column; gap: 6px; align-items: center;">
+            <div id="tour-step2-gemini" style="margin-top: 14px; padding-top: 14px; border-top: 1px dashed #cbd5e1; display: flex; flex-direction: column; gap: 6px; align-items: center;">
                 <button type="button" class="btn btn-full" onclick="window.openFreeGeminiPolish()" style="width: 100%; max-width: 520px; background: linear-gradient(90deg, #4f46e5 0%, #0284c7 100%); color: #fff; box-shadow: 0 3px 10px rgba(79, 70, 229, 0.25);">
                     ✨ 無料AI（Gemini）で誤変換・文脈を清書する（コピーして開く）
                 </button>
@@ -905,10 +930,10 @@
                 <!-- Pattern 1 -->
                 <div class="output-card">
                     <div class="output-header">
-                        <span class="output-title">パターン1：項目付き（箇条書き）</span>
-                        <span style="font-size: 0.78rem; color: var(--text-muted);">【】見出し＋箇条書き</span>
+                        <span class="output-title">パターン1：項目付き</span>
+                        <span class="output-sub-label">【】見出し＋箇条書き</span>
                     </div>
-                    <textarea id="out-pattern1" rows="8" placeholder="STEP 2のボタンを押すと、ここに【見出し】と「・」箇条書きで整理された文章が表示されます。直接編集も可能です。"></textarea>
+                    <textarea id="out-pattern1" rows="10" placeholder="STEP 2のボタンを押すと、ここに【見出し】と「・」箇条書きで整理された文章が表示されます。直接編集も可能です。"></textarea>
                     <div class="output-actions">
                         <!-- PC用メイン・サブ -->
                         <button type="button" class="btn btn-secondary btn-full pc-only" onclick="window.copyText('out-pattern1')">📋 介護ソフトへワンタッチコピー</button>
@@ -922,10 +947,10 @@
                 <!-- Pattern 2 -->
                 <div class="output-card">
                     <div class="output-header">
-                        <span class="output-title">パターン2：平文（自然な文章）</span>
-                        <span style="font-size: 0.78rem; color: var(--text-muted);">見出し・箇条書きなし</span>
+                        <span class="output-title">パターン2：平文</span>
+                        <span class="output-sub-label">見出し・箇条書きなし</span>
                     </div>
-                    <textarea id="out-pattern2" rows="8" placeholder="STEP 2のボタンを押すと、ここに見出しや箇条書き記号を含まない自然な文章（平文）が表示されます。直接編集も可能です。"></textarea>
+                    <textarea id="out-pattern2" rows="10" placeholder="STEP 2のボタンを押すと、ここに見出しや箇条書き記号を含まない自然な文章（平文）が表示されます。直接編集も可能です。"></textarea>
                     <div class="output-actions">
                         <!-- PC用メイン・サブ -->
                         <button type="button" class="btn btn-secondary btn-full pc-only" onclick="window.copyText('out-pattern2')">📋 介護ソフトへワンタッチコピー</button>
@@ -954,6 +979,10 @@
 
         <div class="menu-group-label">入力の補助ツール</div>
         <div class="menu-list">
+            <button type="button" class="menu-item-btn" onclick="window.closeMoreMenu(); window.openDictModal();">
+                <div>📚 登録済み 介護専門辞書・定型文（<span id="menu-dict-count">166</span>語）<small>専門用語の確認・自分の辞書を追加・定型文のワンタップ挿入</small></div>
+                <span>›</span>
+            </button>
             <button type="button" class="menu-item-btn" onclick="window.closeMoreMenu(); window.pasteFromClipboard();">
                 <div>📋 Keep・メモから貼り付け<small>コピーしたGoogle Keep等のメモをSTEP 1へ追加</small></div>
                 <span>›</span>
@@ -1017,9 +1046,9 @@
             <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 10px;">
                 スマホで下のQRコードを読み取るか、スマホ版アプリで<strong>4桁の番号</strong>を入力すると、スマホで話した言葉がリアルタイムでPCの入力欄に届きます。
             </p>
-            <div id="pair-localhost-notice" style="display: none; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; padding: 10px 12px; border-radius: 10px; font-size: 0.82rem; margin-bottom: 10px; line-height: 1.5;">
-                ⚠️ <strong>現在はPC内プレビュー（localhost）のため、スマホのカメラからは接続できません。</strong><br>
-                Web公開（HTTPS）するとスマホからそのまま繋がります。今すぐ動作を試す場合は下のボタンでテストできます。
+            <div id="pair-localhost-notice" style="display: none; background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a; padding: 10px 12px; border-radius: 10px; font-size: 0.82rem; margin-bottom: 10px; line-height: 1.5;">
+                💡 <strong>PC内プレビュー中のため、下のQRコードは公開版アプリ経由でつながるように設定しています。</strong><br>
+                スマホのカメラで読み取るとそのまま連携できます。PCだけでテストしたい場合は下のボタンも使えます。
                 <div style="margin-top: 8px;">
                     <a id="pair-test-link" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-small" style="width: 100%;">🧪 PCの別タブで「スマホ役」を開いてテストする</a>
                 </div>
@@ -1048,6 +1077,108 @@
             <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 12px; line-height: 1.5;">
                 💡 PC画面のQRコードをスマホのカメラで読み取ると、番号入力なしでそのまま自動でつながります。
             </p>
+        </div>
+    </div>
+</div>
+
+<!-- 介護専門辞書・定型文モーダル -->
+<div class="modal-backdrop" id="dict-modal" onclick="if(event.target===this) window.closeDictModal()">
+    <div class="modal-box" style="max-width: 640px;">
+        <div class="modal-header">
+            <h3>📚 介護専門辞書・定型文（<span id="modal-dict-count">166</span>語）</h3>
+            <button type="button" class="modal-close-x" onclick="window.closeDictModal()">✕</button>
+        </div>
+
+        <!-- ユーザー自身の辞書登録フォーム -->
+        <div style="background: #f0f9ff; border: 1.5px solid #bae6fd; border-radius: 12px; padding: 12px; margin-bottom: 14px;">
+            <div style="font-size: 0.86rem; font-weight: 800; color: #0369a1; margin-bottom: 8px;">➕ 自分の辞書・定型文を追加（この端末に自動保存）</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                <input type="text" id="custom-dict-word" placeholder="正しい単語・定型文（例：にこにこデイ）" style="padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.88rem; width: 100%;">
+                <input type="text" id="custom-dict-reading" placeholder="読み・誤変換（例：にこにこでい）※任意" style="padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.88rem; width: 100%;">
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                <select id="custom-dict-category" style="flex: 1 1 150px; padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.86rem; background: #fff;">
+                    <option value="マイ辞書">マイ辞書</option>
+                    <option value="アセスメント">アセスメント</option>
+                    <option value="ケアプラン">ケアプラン</option>
+                    <option value="モニタリング">モニタリング</option>
+                    <option value="支援経過">支援経過</option>
+                    <option value="医療介護連携">医療介護連携</option>
+                    <option value="文末表現">文末表現</option>
+                    <option value="接続表現">接続表現</option>
+                    <option value="担当者会議">担当者会議</option>
+                    <option value="訪問モニタリング">訪問モニタリング</option>
+                    <option value="医療連携">医療連携</option>
+                    <option value="トラブル対応">トラブル対応</option>
+                </select>
+                <button type="button" class="btn btn-primary btn-small" onclick="window.addCustomDictEntry()">➕ 辞書に登録</button>
+            </div>
+            <div style="display: flex; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #bae6fd; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+                <span style="font-size: 0.74rem; color: #0369a1;">※「読み・誤変換」を入れるとSTEP 2成形時に自動変換されます</span>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                    <label class="btn btn-outline btn-small" style="min-height: 30px; padding: 4px 10px; font-size: 0.76rem; cursor: pointer;">
+                        📥 CSV一括追加
+                        <input type="file" id="custom-dict-csv-input" accept=".csv,.txt" style="display: none;" onchange="window.importCustomDictCsv(event)">
+                    </label>
+                    <button type="button" class="btn btn-outline btn-small" style="min-height: 30px; padding: 4px 10px; font-size: 0.76rem;" onclick="window.exportCustomDictCsv()">📤 マイ辞書保存</button>
+                </div>
+            </div>
+        </div>
+
+        <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 8px;">
+            一覧の項目をクリックするとSTEP 1の入力欄へワンタップ挿入できます。
+        </p>
+        <div style="display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
+            <input type="text" id="dict-search-input" placeholder="単語・読みで絞り込み..." oninput="window.renderDictList()" style="flex: 1 1 180px; padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.9rem;">
+            <select id="dict-category-select" onchange="window.renderDictList()" style="padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.88rem; background: #fff;">
+                <option value="">すべてのカテゴリ</option>
+            </select>
+        </div>
+        <div id="dict-count-label" style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px; font-weight: 700;"></div>
+        <div id="dict-list-container" style="display: flex; flex-direction: column; gap: 6px; max-height: 44vh; overflow-y: auto; padding-right: 4px;"></div>
+    </div>
+</div>
+
+<!-- 音声入力開始前の重複防止確認モーダル -->
+<div class="modal-backdrop" id="mic-confirm-modal" onclick="if(event.target===this) window.closeMicConfirmModal()">
+    <div class="modal-box" style="max-width: 440px;">
+        <div class="modal-header">
+            <h3>⚠️ 前の入力内容が残っています</h3>
+            <button type="button" class="modal-close-x" onclick="window.closeMicConfirmModal()">✕</button>
+        </div>
+        <p style="font-size: 0.9rem; color: var(--text-main); margin-bottom: 10px; line-height: 1.6;">
+            STEP 1 に前の文章が残っています。このまま音声入力すると文章が重なります。どうしますか？
+        </p>
+        <div id="mic-confirm-preview" style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 11px; font-size: 0.82rem; color: var(--text-muted); max-height: 76px; overflow: hidden; margin-bottom: 14px; white-space: pre-wrap;"></div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+            <button type="button" class="btn btn-primary btn-full" onclick="window.startSpeechFresh()">🗑️ 前の文章を消して新しく話す（おすすめ）</button>
+            <button type="button" class="btn btn-outline btn-full" onclick="window.startSpeechAppend()">➕ 前の文章の続きに追加して話す</button>
+            <button type="button" class="btn btn-outline btn-small btn-full" style="border-color: transparent; color: var(--text-muted);" onclick="window.closeMicConfirmModal()">キャンセル</button>
+        </div>
+    </div>
+</div>
+
+<!-- 無料AI（Gemini）清書モーダル -->
+<div class="modal-backdrop" id="gemini-polish-modal" onclick="if(event.target===this) window.closeGeminiPolishModal()">
+    <div class="modal-box" style="max-width: 560px;">
+        <div class="modal-header">
+            <h3>✨ 無料AI（Gemini）で清書する</h3>
+            <button type="button" class="modal-close-x" onclick="window.closeGeminiPolishModal()">✕</button>
+        </div>
+        <div id="gemini-copy-status" style="background: #ecfdf5; border: 1.5px solid #10b981; color: #065f46; padding: 9px 12px; border-radius: 10px; font-size: 0.86rem; font-weight: 700; margin-bottom: 10px;">
+            ✅ 清書用の指示文をコピーしました！
+        </div>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px; line-height: 1.55;">
+            ① 下の<strong>「🚀 Geminiを開く」</strong>を押し、② 開いたGeminiの入力欄で<strong>「貼り付け（Ctrl＋V ／ 長押し）」して送信</strong>してください。<br>
+            ※氏名などの個人情報が含まれている場合は、下の枠内で伏せてからコピーしてください。
+        </p>
+        <textarea id="gemini-prompt-box" rows="8" style="font-size: 0.86rem; margin-bottom: 12px;"></textarea>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+            <a href="https://gemini.google.com/app" target="_blank" rel="noopener" class="btn btn-primary btn-full" style="background: linear-gradient(90deg, #4f46e5 0%, #0284c7 100%);" onclick="window.copyGeminiPromptBox(true)">🚀 Geminiを開く（開いたら Ctrl＋V で貼り付け）</a>
+            <div style="display: flex; gap: 8px;">
+                <button type="button" class="btn btn-outline btn-small" style="flex: 1;" onclick="window.copyGeminiPromptBox(false)">📋 指示文をもう一度コピー</button>
+                <button type="button" class="btn btn-outline btn-small" onclick="window.closeGeminiPolishModal()">閉じる</button>
+            </div>
         </div>
     </div>
 </div>
@@ -1095,6 +1226,7 @@
     const AUTOSAVE_KEY = 'carelog_migiude2_autosave';
     const API_STORAGE_KEY = 'carelog_migiude2_apikey';
     const TOUR_DONE_KEY = 'carelog_migiude2_tour_seen';
+    const CUSTOM_DICT_KEY = 'carelog_migiude2_custom_dict';
     const PAIR_PREFIX = 'omakase-carelog-v2-';
 
     let currentRecordType = '支援経過記録';
@@ -1107,7 +1239,7 @@
         const toast = document.createElement('div');
         toast.id = 'carelog-toast';
         toast.textContent = msg;
-        toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.94);color:#fff;padding:12px 20px;border-radius:10px;z-index:10000;box-shadow:0 8px 20px rgba(0,0,0,0.28);font-size:0.92rem;font-weight:700;white-space:pre-wrap;text-align:center;max-width:92vw;transition:opacity 0.3s;';
+        toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.94);color:#fff;padding:12px 20px;border-radius:10px;z-index:10000;box-shadow:0 8px 20px rgba(0,0,0,0.28);font-size:0.9rem;font-weight:700;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;text-align:center;max-width:92vw;transition:opacity 0.3s;';
         document.body.appendChild(toast);
         setTimeout(() => {
             toast.style.opacity = '0';
@@ -1120,6 +1252,24 @@
     const localModeToggle = document.getElementById('local-mode-toggle');
     const micBtn = document.getElementById('mic-btn');
     const recordingStatus = document.getElementById('recording-status');
+    const remainingTextAlert = document.getElementById('remaining-text-alert');
+    const clearBtn = document.getElementById('clear-btn');
+
+    function updateRemainingTextAlert() {
+        const hasText = !!(rawInput && rawInput.value.trim());
+        if (remainingTextAlert) {
+            remainingTextAlert.style.display = (hasText && !isRecording) ? 'flex' : 'none';
+        }
+        if (clearBtn) {
+            if (hasText) {
+                clearBtn.className = 'btn btn-danger-outline btn-small';
+                clearBtn.textContent = '🗑️ 前の記録をクリア';
+            } else {
+                clearBtn.className = 'btn btn-outline btn-small';
+                clearBtn.textContent = '🗑️ クリア';
+            }
+        }
+    }
 
     // 1. オートセーブ読み込みと保存
     try {
@@ -1141,6 +1291,7 @@
                 autosaveTimer = setTimeout(() => { autosaveNotice.style.display = 'none'; }, 1800);
             }
         } catch (e) {}
+        updateRemainingTextAlert();
     }
 
     rawInput.addEventListener('input', () => {
@@ -1161,14 +1312,17 @@
         window.showMessage("📝 サンプル文章を入力しました。STEP 2のボタンを押して成形をお試しください。");
     };
 
-    window.clearInput = function() {
+    window.clearInput = function(silent) {
         if (isRecording) stopSpeechRecognition();
         rawInput.value = '';
         baseTextBeforeSpeech = '';
         try { localStorage.removeItem(AUTOSAVE_KEY); } catch (e) {}
         sendTextToPairedPeer('');
         window.clearResults(true);
-        window.showMessage("🗑️ 入力内容と出力結果をクリアしました。");
+        updateRemainingTextAlert();
+        if (!silent) {
+            window.showMessage("🗑️ 入力内容と出力結果をクリアしました。");
+        }
     };
 
     window.clearResults = function(silent) {
@@ -1185,7 +1339,8 @@
     let manualStopRequested = false;
     let baseTextBeforeSpeech = '';
     let lastInterimText = '';
-    let restartAttempts = 0;
+    let consecutiveQuickFails = 0;
+    let lastRecStartTime = 0;
     let warmupTimer = null;
     let hasAnnouncedReady = false;
 
@@ -1234,6 +1389,7 @@
         let finalizedUpTo = -1;
 
         rec.onstart = () => {
+            lastRecStartTime = Date.now();
             if (!isRecording || isAutoRestart) return;
             recordingStatus.textContent = '⏳ マイク準備中...（1秒お待ちください）';
             recordingStatus.style.color = '#d97706';
@@ -1253,9 +1409,34 @@
             }, 1000);
         };
 
+        // 音声認識の確定チャンクが「文の途中（接続形・助詞）」で終わっているか判定
+        function isIncompleteClause(str) {
+            return /(?:なく|なくて|ずに|ず|せず|て|で|が|を|に|は|の|と|へ|や|も|けど|けれど|けれども|ので|から|ため|たり|ながら|し|って|という|ような|ように|みたいな|みたいに|ところ|ものの|のに)$/.test(str);
+        }
+
+        function appendSpeechChunk(base, chunk) {
+            const clean = (chunk || '').trim();
+            if (!clean) return base;
+            // 文末が接続形・助詞の途中で切れた場合は「。」や改行を入れず読点またはそのまま繋ぐ
+            const endsAsSentence = /[。！？\n]$/.test(clean) || (!isIncompleteClause(clean) && /(?:ます|ました|ません|ませんでした|です|でした|である|であった|だ|だった|た|ない|なかった|あり|なし|とのこと|おっしゃる|うかがえる|見られる|見受けられる|思われる|推測される|検討する|継続する|とする|様子|状態|予定|希望|相談|確認|対応|継続|実施|完了)$/.test(clean));
+            const formatted = endsAsSentence
+                ? (/[。！？\n]$/.test(clean) ? clean : clean + '。')
+                : clean;
+
+            if (!base) return formatted;
+            const trimmedBase = base.replace(/\s*$/, '');
+            if (/[。！？]$/.test(trimmedBase)) {
+                return trimmedBase + '\n' + formatted;
+            }
+            if (isIncompleteClause(trimmedBase)) {
+                const sep = /(?:なく|なくて|ず|ずに|せず|て|で|けど|けれど|けれども|ので|から|し)$/.test(trimmedBase) ? '、' : '';
+                return trimmedBase + sep + formatted;
+            }
+            return trimmedBase + formatted;
+        }
+
         rec.onresult = (event) => {
-            restartAttempts = 0;
-            let newConfirmed = '';
+            consecutiveQuickFails = 0;
             let interimChunk = '';
 
             for (let i = 0; i < event.results.length; i++) {
@@ -1264,10 +1445,9 @@
                 if (res.isFinal) {
                     if (i > finalizedUpTo) {
                         finalizedUpTo = i;
-                        let clean = transcript.trim();
+                        const clean = transcript.trim();
                         if (clean) {
-                            if (!/[。！？\n]$/.test(clean)) clean += '。';
-                            newConfirmed += clean;
+                            baseTextBeforeSpeech = appendSpeechChunk(baseTextBeforeSpeech, clean);
                         }
                     }
                 } else if (i > finalizedUpTo) {
@@ -1275,15 +1455,11 @@
                 }
             }
 
-            if (newConfirmed) {
-                baseTextBeforeSpeech = baseTextBeforeSpeech
-                    ? baseTextBeforeSpeech.replace(/\s*$/, '') + '\n' + newConfirmed
-                    : newConfirmed;
-            }
-
             lastInterimText = interimChunk;
             const previewText = interimChunk
-                ? (baseTextBeforeSpeech ? baseTextBeforeSpeech + '\n' + interimChunk : interimChunk)
+                ? (baseTextBeforeSpeech
+                    ? (/[。！？\n]$/.test(baseTextBeforeSpeech) ? baseTextBeforeSpeech + '\n' + interimChunk : baseTextBeforeSpeech + interimChunk)
+                    : interimChunk)
                 : baseTextBeforeSpeech;
 
             rawInput.value = previewText;
@@ -1309,19 +1485,23 @@
         rec.onend = () => {
             // 未確定のまま終了したテキストがあれば確定分に反映
             if (lastInterimText && lastInterimText.trim()) {
-                let clean = lastInterimText.trim();
-                if (!/[。！？\n]$/.test(clean)) clean += '。';
-                baseTextBeforeSpeech = baseTextBeforeSpeech
-                    ? baseTextBeforeSpeech.replace(/\s*$/, '') + '\n' + clean
-                    : clean;
+                baseTextBeforeSpeech = appendSpeechChunk(baseTextBeforeSpeech, lastInterimText.trim());
                 lastInterimText = '';
                 rawInput.value = baseTextBeforeSpeech;
                 saveAuto(baseTextBeforeSpeech);
                 sendTextToPairedPeer(baseTextBeforeSpeech);
             }
 
-            if (isRecording && !manualStopRequested && restartAttempts < 8) {
-                restartAttempts++;
+            // 無音タイムアウト等での通常終了は手動停止まで無制限に自動再開する
+            // （起動直後に即座に失敗する異常ループのみ5回連続で停止）
+            const elapsed = Date.now() - lastRecStartTime;
+            if (elapsed < 1200) {
+                consecutiveQuickFails++;
+            } else {
+                consecutiveQuickFails = 0;
+            }
+
+            if (isRecording && !manualStopRequested && consecutiveQuickFails < 5) {
                 setTimeout(() => {
                     if (!isRecording || manualStopRequested) return;
                     try {
@@ -1331,7 +1511,7 @@
                     } catch (e) {
                         stopSpeechRecognition();
                     }
-                }, 250);
+                }, 200);
             } else if (isRecording) {
                 stopSpeechRecognition();
             }
@@ -1340,12 +1520,41 @@
         return rec;
     }
 
+    window.openMicConfirmModal = function() {
+        const previewEl = document.getElementById('mic-confirm-preview');
+        if (previewEl) {
+            const txt = rawInput.value.trim();
+            previewEl.textContent = txt.length > 90 ? txt.slice(0, 90) + '…' : txt;
+        }
+        document.getElementById('mic-confirm-modal').classList.add('active');
+    };
+
+    window.closeMicConfirmModal = function() {
+        document.getElementById('mic-confirm-modal').classList.remove('active');
+    };
+
+    window.startSpeechFresh = function() {
+        window.closeMicConfirmModal();
+        window.clearInput(true);
+        startSpeechRecognition();
+    };
+
+    window.startSpeechAppend = function() {
+        window.closeMicConfirmModal();
+        startSpeechRecognition();
+    };
+
     window.toggleSpeechRecognition = function() {
         if (isRecording) {
             manualStopRequested = true;
             stopSpeechRecognition();
             window.showMessage("⏹ 音声入力を停止しました。");
         } else {
+            // すでに前の文章が残っている場合は、重なり防止の確認モーダルを表示
+            if (rawInput.value.trim()) {
+                window.openMicConfirmModal();
+                return;
+            }
             startSpeechRecognition();
         }
     };
@@ -1367,11 +1576,13 @@
         try {
             clearTimeout(warmupTimer);
             manualStopRequested = false;
-            restartAttempts = 0;
+            consecutiveQuickFails = 0;
+            lastRecStartTime = Date.now();
             lastInterimText = '';
             hasAnnouncedReady = false;
             baseTextBeforeSpeech = rawInput.value.trim();
             isRecording = true;
+            updateRemainingTextAlert();
             micBtn.innerHTML = '⏳ マイク準備中...（1秒お待ちください）';
             micBtn.className = 'btn btn-guide btn-large btn-mic-main';
             rawInput.classList.add('recording-active-box');
@@ -1413,6 +1624,7 @@
         micBtn.className = 'btn btn-primary btn-large btn-mic-main';
         rawInput.classList.remove('recording-active-box');
         recordingStatus.style.display = 'none';
+        updateRemainingTextAlert();
     }
 
     // 4. 音声ファイル読込 / Keep貼付 / テキストファイル読込
@@ -1541,22 +1753,240 @@
         }
     });
 
-    // 5. 文章成形エンジン（ローカル即時モード強化版 ＆ AI高精度モード）
+    // 5. 介護専門辞書（166語登録）＆ 文章成形エンジン（ローカル即時モード強化版 ＆ AI高精度モード）
+    const CARE_MASTER_DICT = [
+        // アセスメント (20)
+        ['ADL', 'えーでぃーえる', 'アセスメント'],
+        ['IADL', 'あいえーでぃーえる', 'アセスメント'],
+        ['認知機能', 'にんちきのう', 'アセスメント'],
+        ['見当識', 'けんとうしき', 'アセスメント'],
+        ['徘徊', 'はいかい', 'アセスメント'],
+        ['独居', 'どっきょ', 'アセスメント'],
+        ['キーパーソン', 'きーぱーそん', 'アセスメント'],
+        ['既往歴', 'きおうれき', 'アセスメント'],
+        ['現病歴', 'げんびょうれき', 'アセスメント'],
+        ['主訴', 'しゅそ', 'アセスメント'],
+        ['要介護度', 'ようかいごど', 'アセスメント'],
+        ['認定調査', 'にんていちょうさ', 'アセスメント'],
+        ['褥瘡', 'じょくそう', 'アセスメント'],
+        ['嚥下', 'えんげ', 'アセスメント'],
+        ['誤嚥', 'ごえん', 'アセスメント'],
+        ['排泄', 'はいせつ', 'アセスメント'],
+        ['頻尿', 'ひんにょう', 'アセスメント'],
+        ['失禁', 'しっきん', 'アセスメント'],
+        ['睡眠障害', 'すいみんしょうがい', 'アセスメント'],
+        ['不眠', 'ふみん', 'アセスメント'],
+        // ケアプラン (20)
+        ['居宅サービス計画', 'きょたくさーびすけいかく', 'ケアプラン'],
+        ['短期目標', 'たんきもくひょう', 'ケアプラン'],
+        ['長期目標', 'ちょうきもくひょう', 'ケアプラン'],
+        ['サービス担当者会議', 'さーびすたんとうしゃかいぎ', 'ケアプラン'],
+        ['デイサービス', 'でいさーびす', 'ケアプラン'],
+        ['デイケア', 'でいけあ', 'ケアプラン'],
+        ['ショートステイ', 'しょーとすてい', 'ケアプラン'],
+        ['訪問介護', 'ほうもんかいご', 'ケアプラン'],
+        ['訪問看護', 'ほうもんかんご', 'ケアプラン'],
+        ['福祉用具貸与', 'ふくしようぐたいよ', 'ケアプラン'],
+        ['住宅改修', 'じゅうたくかいしゅう', 'ケアプラン'],
+        ['区分支給限度額', 'くぶんしきゅうげんどがく', 'ケアプラン'],
+        ['単位数', 'たんいすう', 'ケアプラン'],
+        ['自己負担', 'じこふたん', 'ケアプラン'],
+        ['アセスメントシート', 'あせすめんとしーと', 'ケアプラン'],
+        ['利用者の意向', 'りようしゃのいこう', 'ケアプラン'],
+        ['家族の意向', 'かぞくのいこう', 'ケアプラン'],
+        ['課題分析', 'かだいぶんせき', 'ケアプラン'],
+        ['インフォーマルサービス', 'いんふぉーまるさーびす', 'ケアプラン'],
+        ['セルフケア', 'せるふけあ', 'ケアプラン'],
+        // モニタリング (20)
+        ['モニタリング', 'もにたりんぐ', 'モニタリング'],
+        ['定期訪問', 'ていきほうもん', 'モニタリング'],
+        ['状態変化', 'じょうたいへんか', 'モニタリング'],
+        ['目標達成度', 'もくひょうたっせいど', 'モニタリング'],
+        ['サービス提供責任者', 'さーびすていきょうせきにんしゃ', 'モニタリング'],
+        ['サ責', 'させき', 'モニタリング'],
+        ['計画の変更', 'けいかくのへんこう', 'モニタリング'],
+        ['現状維持', 'げんじょういじ', 'モニタリング'],
+        ['改善', 'かいぜん', 'モニタリング'],
+        ['悪化', 'あっか', 'モニタリング'],
+        ['満足度', 'まんぞくど', 'モニタリング'],
+        ['介護負担', 'かいごふたん', 'モニタリング'],
+        ['レスパイト', 'れすぱいと', 'モニタリング'],
+        ['利用状況', 'りようじょうきょう', 'モニタリング'],
+        ['キャンセル', 'きゃんせる', 'モニタリング'],
+        ['振替', 'ふりかえ', 'モニタリング'],
+        ['安否確認', 'あんぴかくにん', 'モニタリング'],
+        ['体調不良', 'たいちょうふりょう', 'モニタリング'],
+        ['拒否', 'きょひ', 'モニタリング'],
+        ['意欲低下', 'いよくていか', 'モニタリング'],
+        // 支援経過 (20)
+        ['支援経過', 'しえんけいか', '支援経過'],
+        ['相談受付', 'そうだんうけつけ', '支援経過'],
+        ['電話連絡', 'でんわれんらく', '支援経過'],
+        ['情報収集', 'じょうほうしゅうしゅう', '支援経過'],
+        ['情報提供', 'じょうほうていきょう', '支援経過'],
+        ['苦情対応', 'くじょうたいおう', '支援経過'],
+        ['連絡調整', 'れんらくちょうせい', '支援経過'],
+        ['同席', 'どうせき', '支援経過'],
+        ['記録', 'きろく', '支援経過'],
+        ['報告', 'ほうこく', '支援経過'],
+        ['共有事項', 'きょうゆうじこう', '支援経過'],
+        ['ケアマネジメント', 'けあまねじめんと', '支援経過'],
+        ['給付管理', 'きゅうふかんり', '支援経過'],
+        ['レセプト', 'れせぷと', '支援経過'],
+        ['過誤申立', 'かごもうしたて', '支援経過'],
+        ['更新申請', 'こうしんしんせい', '支援経過'],
+        ['区分変更', 'くぶんへんこう', '支援経過'],
+        ['区変', 'くへん', '支援経過'],
+        ['代行申請', 'だいこうしんせい', '支援経過'],
+        ['生活保護', 'せいかつほご', '支援経過'],
+        // 医療介護連携 (20)
+        ['主治医意見書', 'しゅじいいけんしょ', '医療介護連携'],
+        ['主治医照会', 'しゅじいしょうかい', '医療介護連携'],
+        ['退院前カンファレンス', 'たいいんまえかんふぁれんす', '医療介護連携'],
+        ['退院時共同指導', 'たいいんじきょうどうしどう', '医療介護連携'],
+        ['入院時情報提供書', 'にゅういんじじょうほうていきょうしょ', '医療介護連携'],
+        ['診療情報提供書', 'しんりょうじょうほうていきょうしょ', '医療介護連携'],
+        ['ターミナルケア', 'たーみなるけあ', '医療介護連携'],
+        ['看取り', 'みとり', '医療介護連携'],
+        ['訪問診療', 'ほうもんしんりょう', '医療介護連携'],
+        ['往診', 'おうしん', '医療介護連携'],
+        ['服薬管理', 'ふくやくかんり', '医療介護連携'],
+        ['一包化', 'いっぽうか', '医療介護連携'],
+        ['訪問リハビリ', 'ほうもんりはびり', '医療介護連携'],
+        ['理学療法士', 'りがくりょうほうし', '医療介護連携'],
+        ['PT', 'ぴーてぃー', '医療介護連携'],
+        ['作業療法士', 'さぎょうりょうほうし', '医療介護連携'],
+        ['OT', 'おーてぃー', '医療介護連携'],
+        ['言語聴覚士', 'げんごちょうかくし', '医療介護連携'],
+        ['ST', 'えすてぃー', '医療介護連携'],
+        ['経管栄養', 'けいかんえいよう', '医療介護連携'],
+        // 文末表現 (32)
+        ['とのこと', 'とのこと', '文末表現'],
+        ['とおっしゃった', 'とおっしゃった', '文末表現'],
+        ['とおっしゃる', 'とおっしゃる', '文末表現'],
+        ['訴えがあった', 'うったえがあった', '文末表現'],
+        ['希望された', 'きぼうされた', '文末表現'],
+        ['不満を述べられた', 'ふまんをのべられた', '文末表現'],
+        ['様子がうかがえる', 'ようすがうかがえる', '文末表現'],
+        ['様子が見られる', 'ようすがみられる', '文末表現'],
+        ['見受けられる', 'みうけられる', '文末表現'],
+        ['と思われる', 'とおもわれる', '文末表現'],
+        ['推測される', 'すいそくされる', '文末表現'],
+        ['判断した', 'はんだんした', '文末表現'],
+        ['困難である', 'こんなんである', '文末表現'],
+        ['可能である', 'かのうである', '文末表現'],
+        ['提案した', 'ていあんした', '文末表現'],
+        ['説明した', 'せつめいした', '文末表現'],
+        ['確認した', 'かくにんした', '文末表現'],
+        ['依頼した', 'いらいした', '文末表現'],
+        ['調整した', 'ちょうせいした', '文末表現'],
+        ['相談した', 'そうだんした', '文末表現'],
+        ['対応を依頼した', 'たいおうをいらいした', '文末表現'],
+        ['情報提供した', 'じょうほうていきょうした', '文末表現'],
+        ['共有した', 'きょうゆうした', '文末表現'],
+        ['報告があった', 'ほうこくがあった', '文末表現'],
+        ['連絡があった', 'れんらくがあった', '文末表現'],
+        ['指示があった', 'しじがあった', '文末表現'],
+        ['了承を得た', 'りょうしょうをえた', '文末表現'],
+        ['同意を得た', 'どういをえた', '文末表現'],
+        ['検討する', 'けんとうする', '文末表現'],
+        ['継続する', 'けいぞくする', '文末表現'],
+        ['経過観察とする', 'けいかかんさつとする', '文末表現'],
+        ['予定である', 'よていである', '文末表現'],
+        // 接続表現 (9)
+        ['また', 'また', '接続表現'],
+        ['さらに', 'さらに', '接続表現'],
+        ['しかしながら', 'しかしながら', '接続表現'],
+        ['そのため', 'そのため', '接続表現'],
+        ['一方で', 'いっぽうで', '接続表現'],
+        ['したがって', 'したがって', '接続表現'],
+        ['加えて', 'くわえて', '接続表現'],
+        ['結果として', 'けっかとして', '接続表現'],
+        ['つきましては', 'つきましては', '接続表現'],
+        // 担当者会議 (7)
+        ['本日はお集まりいただきありがとうございます', 'ほんじつはおあつまりいただきありがとうございます', '担当者会議'],
+        ['現在の目標について確認します', 'げんざいのもくひょうについてかくにんします', '担当者会議'],
+        ['各サービスからの状況報告をお願いします', 'かくさーびすからのじょうきょうほうこくをおねがいします', '担当者会議'],
+        ['プランの変更点について説明します', 'ぷらんのへんこうてんについてせつめいします', '担当者会議'],
+        ['ご本人から何かご希望はありますか', 'ごほんにんからなにかごきぼうはありますか', '担当者会議'],
+        ['ご家族から付け加えることはありますか', 'ごかぞくからつけくわえることはありますか', '担当者会議'],
+        ['引き続きよろしくお願いいたします', 'ひきつづきよろしくおねがいいたします', '担当者会議'],
+        // 訪問モニタリング (6)
+        ['最近お変わりありませんか', 'さいきんおかわりありませんか', '訪問モニタリング'],
+        ['お食事は十分に摂れていますか', 'おしょくじはじゅうぶんにとれていますか', '訪問モニタリング'],
+        ['夜はよく眠れていますか', 'よるはよくねむれていますか', '訪問モニタリング'],
+        ['お薬の飲み忘れはありませんか', 'おくすりののみわすれはありませんか', '訪問モニタリング'],
+        ['転倒などはありませんでしたか', 'てんとうなどはありませんでしたか', '訪問モニタリング'],
+        ['サービスのご利用に不満はありませんか', 'さーびすのごりようにふまんはありませんか', '訪問モニタリング'],
+        // 医療連携 (7)
+        ['いつも大変お世話になっております', 'いつもたいへんおせわになっております', '医療連携'],
+        ['〇〇様の件でご相談があります', 'まるまるさまのけんでごそうだんがあります', '医療連携'],
+        ['バイタルに異常が見られます', 'ばいたるにいじょうがみられます', '医療連携'],
+        ['受診の目安を教えていただけますか', 'じゅしんのめやすをおしえていただけますか', '医療連携'],
+        ['主治医の先生にご確認をお願いします', 'しゅじいのせんせいにごかくにんをおねがいします', '医療連携'],
+        ['処方内容の変更はありましたか', 'しょほうないようのへんこうはありましたか', '医療連携'],
+        ['次回の受診予定日をお知らせください', 'じかいのじゅしんよていびをおしらせください', '医療連携'],
+        // トラブル対応 (5)
+        ['早急に対応いたします', 'そうきゅうにたいおういたします', 'トラブル対応'],
+        ['ご不便をおかけして申し訳ありません', 'ごふべんをおかけしてもうしわけありません', 'トラブル対応'],
+        ['事実関係を確認いたします', 'じじつかんけいをかくにんいたします', 'トラブル対応'],
+        ['至急事業所へ確認します', 'しきゅうじぎょうしょへかくにんします', 'トラブル対応'],
+        ['ご意見として真摯に受け止めます', 'ごいけんとしてしんしにうけとめます', 'トラブル対応']
+    ];
+
+    // ユーザー独自辞書（端末内localStorage保存・外部送信なし）
+    function loadCustomDict() {
+        try {
+            const raw = localStorage.getItem(CUSTOM_DICT_KEY);
+            if (!raw) return [];
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed.filter(x => x && x.word) : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function saveCustomDict(list) {
+        try {
+            localStorage.setItem(CUSTOM_DICT_KEY, JSON.stringify(list));
+        } catch (e) {}
+        updateDictCounts();
+    }
+
+    function updateDictCounts() {
+        const total = CARE_MASTER_DICT.length + loadCustomDict().length;
+        const menuCnt = document.getElementById('menu-dict-count');
+        const modalCnt = document.getElementById('modal-dict-count');
+        if (menuCnt) menuCnt.textContent = String(total);
+        if (modalCnt) modalCnt.textContent = String(total);
+    }
+
+    // 読み→単語の自動置換ルール（長い読みから順に適用して部分一致による誤変換を防ぐ）
+    const MASTER_READING_RULES = CARE_MASTER_DICT
+        .filter(([word, reading]) => reading && reading !== word)
+        .sort((a, b) => b[1].length - a[1].length)
+        .map(([word, reading]) => [new RegExp(reading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), word]);
+
     function normalizeCareVoiceText(rawText) {
         let t = rawText || '';
 
-        // 1) 全角数字を半角に揃えてバイタル等の誤記を整形しやすくする
-        t = t.replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+        // 1) 全角数字・全角英字を半角に揃える
+        t = t.replace(/[０-９Ａ-Ｚａ-ｚ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
 
-        // 2) 音声入力特有の言い淀み（フィラー）を除去
+        // 2) 日本語音声認識が勝手に入れる不要な半角スペースを除去（英単語間のスペースは保持）
         t = t
-            .replace(/(?:^|[。、\n\s])(?:えーっと|えっと|えーと|あのー|あのう|そのー|うーんと|うーん|まあ|なんか|とりあえず|えー)(?:[、,\s]+|$)/g, (m) => {
+            .replace(/([ぁ-んァ-ヶ一-龠々ー、。！？「」『』（）])\s+([ぁ-んァ-ヶ一-龠々ーA-Za-z0-9])/g, '$1$2')
+            .replace(/([A-Za-z0-9])\s+([ぁ-んァ-ヶ一-龠々ー])/g, '$1$2');
+
+        // 3) 音声入力特有の言い淀み（フィラー）を除去
+        t = t
+            .replace(/(?:^|[。、\n\s])(?:えーっと|えっと|えーと|あのー|あのう|そのー|うーんと|うーん|えー)(?:[、,\s]+|$)/g, (m) => {
                 const head = m.charAt(0);
                 return /[。\n]/.test(head) ? head : '';
             })
             .replace(/(?:えーっと|えっと|えーと|あのー|あのう|そのー|うーんと)[、,\s]*/g, '');
 
-        // 3) バイタル・数値の音声認識くせを整形
+        // 4) バイタル・数値の音声認識くせを整形
         t = t
             .replace(/血圧\s*(?:は|が)?\s*(\d{2,3})\s*(?:の|と|\/|／)\s*(\d{2,3})/g, '血圧$1/$2')
             .replace(/体温\s*(?:は|が)?\s*(\d{2})\s*度\s*(\d)\s*分?/g, '体温$1.$2℃')
@@ -1564,64 +1994,184 @@
             .replace(/脈拍\s*(?:は|が)?\s*(\d{2,3})\s*回?/g, '脈拍$1')
             .replace(/エスピーオーツー|サチュレーション|酸素飽和度/g, 'SpO2');
 
-        // 4) 介護現場でよくある音声認識の誤変換・表記ゆれを自動補正
+        // 5) 介護・医療現場でよくある音声認識の誤変換・カタカナ揺れを自動補正
         const careDict = [
-            [/毛穴ね|ケア真似/g, 'ケアマネ'],
-            [/毛穴プラン|ケアプラ(?!ン)/g, 'ケアプラン'],
+            // モニタリング・ケアマネ・基本用語
+            [/モニターリーグ|モニターリング|モニタリーグ/g, 'モニタリング'],
+            [/毛穴ね|ケア真似|気合まね|けあまね/g, 'ケアマネ'],
+            [/毛穴プラン|ケアプラ(?!ン)|けあぷらん/g, 'ケアプラン'],
+            [/あせすめんとてぃーと/g, 'アセスメントシート'],
+            [/あせすめんと(?!シート)/g, 'アセスメント'],
+            [/サービス担当者会(?!議)|担当者かいぎ/g, 'サービス担当者会議'],
+            [/妖怪語|ようかいご(?!ど)/g, '要介護'],
+            [/ようしえん/g, '要支援'],
+            [/気分変更/g, '区分変更'],
+            [/苦変/g, '区変'],
+            [/カゴ申し立て|過去申立|加護申立/g, '過誤申立'],
+            [/きょたく(?!サービス|さーびす)/g, '居宅'],
+            [/宝括|ほうかつ/g, '包括'],
+            [/差積/g, 'サ責'],
+            // サービス種別
             [/泥サービス|低サービス|デイサービ(?!ス)/g, 'デイサービス'],
             [/ショートして(?!い)|ショートステ(?!イ)/g, 'ショートステイ'],
             [/訪問かいご|訪介/g, '訪問介護'],
-            [/訪問かんご|訪看/g, '訪問看護'],
-            [/福祉要具|福祉洋具|福祉養護/g, '福祉用具'],
-            [/サービス担当者会(?!議)|担当者かいぎ/g, 'サービス担当者会議'],
+            [/訪問かんご|防寒(?=の|が|へ|に|と|を|利用|スタッフ|看護師|さん)|訪看/g, '訪問看護'],
+            [/訪問にゅうよく/g, '訪問入浴'],
+            [/訪問りは(?!びり)/g, '訪問リハ'],
             [/つうしょかいご/g, '通所介護'],
             [/つうしょりは/g, '通所リハ'],
-            [/もにたりんぐ/g, 'モニタリング'],
-            [/あせすめんと/g, 'アセスメント'],
+            [/福祉要具|福祉洋具|福祉養護|ふくしようぐ(?!たいよ|貸与)/g, '福祉用具'],
+            [/徳用(?=の|へ|に|入所|申込|待機)|得用(?=の|へ|に|入所|申込|待機)|とくよう/g, '特養'],
+            [/老建|労健|ろうけん/g, '老健'],
+            [/小規模多機能型?/g, '小規模多機能'],
+            [/ぐるーぷほーむ/g, 'グループホーム'],
+            // 医療・身体・略語（文脈付きで誤爆を防止）
+            [/アイエーディーエル/g, 'IADL'],
+            [/エーディーエル/g, 'ADL'],
+            [/ピーティー/g, 'PT'],
+            [/オーティー/g, 'OT'],
+            [/エスティー/g, 'ST'],
+            [/一方化/g, '一包化'],
             [/にんちしょう/g, '認知症'],
-            [/ふくやく/g, '服薬'],
-            [/はいせつ/g, '排泄'],
+            [/副役|福薬|ふくやく(?!かんり|管理)/g, '服薬'],
             [/にゅうよく/g, '入浴'],
-            [/りょうよう/g, '療養']
+            [/りょうよう/g, '療養'],
+            [/直葬|続走/g, '褥瘡'],
+            [/縁下/g, '嚥下'],
+            [/(食事|水分|むせ|飲み込み|機能|障害)の?演歌/g, '$1の嚥下'],
+            [/ご縁(?=肺炎|予防|リスク|防止|注意|しやすい)/g, '誤嚥'],
+            [/(ベッド|車椅子|車いす|トイレ|ポータブル)への?(異常|以上)/g, '$1への移乗'],
+            [/(異常|以上)(介助|動作|時)/g, '移乗$2'],
+            [/いじょう(?=介助|動作|時)/g, '移乗'],
+            [/(足|下肢|手|顔|全身)に?(不審|腐臭)/g, '$1に浮腫'],
+            [/ふしゅ/g, '浮腫'],
+            [/こうしゅく/g, '拘縮'],
+            [/せいしき/g, '清拭'],
+            [/けいみん/g, '傾眠'],
+            [/ばいたる/g, 'バイタル'],
+            [/いんふぉーまる(?!サービス|さーびす)/g, 'インフォーマル'],
+            [/たいおうおいらいした/g, '対応を依頼した'],
+            [/さーびのごりようにふまんはありませんか/g, 'サービスのご利用に不満はありませんか']
         ];
         careDict.forEach(([pattern, replacement]) => {
             t = t.replace(pattern, replacement);
         });
 
-        // 5) 句読点・空白の乱れを整理
+        // 5.4) ユーザー独自辞書の読み・誤変換→単語変換（最優先・長い語から順に適用）
+        const customDictRules = loadCustomDict()
+            .filter(item => item.reading && item.reading !== item.word)
+            .sort((a, b) => b.reading.length - a.reading.length);
+        customDictRules.forEach(item => {
+            const re = new RegExp(item.reading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
+            t = t.replace(re, item.word);
+        });
+
+        // 5.5) 登録済み166語マスター辞書の読み→単語変換（長い語から順に適用）
+        MASTER_READING_RULES.forEach(([pattern, replacement]) => {
+            t = t.replace(pattern, replacement);
+        });
+
+        // 6) 句読点・空白の乱れを整理
         t = t
             .replace(/[、,]{2,}/g, '、')
-            .replace(/[。\.]{2,}/g, '。')
+            .replace(/。{2,}/g, '。')
             .replace(/、。/g, '。')
             .replace(/[ \t]{2,}/g, ' ');
 
         return t.trim();
     }
 
+    // 音声認識で文の途中に「。」や改行が入ってブツ切れになった断片を自然な1文へ再結合する
+    function mergeBrokenClauses(cleanedText) {
+        const rawParts = cleanedText
+            .split(/[。\n]+/)
+            .map(s => s.trim().replace(/^[・\-*●▪、,\s]+/, ''))
+            .filter(Boolean);
+
+        const merged = [];
+        const trailingIncompleteRe = /(?:なく|なくて|ずに|ず|せず|て|で|が|を|に|は|の|と|へ|や|も|けど|けれど|けれども|ので|から|ため|たり|ながら|し|って|という|ような|ように|みたいな|みたいに|ところ|ものの|のに)$/;
+        const commaPauseRe = /(?:なく|なくて|ず|ずに|せず|て|で|けど|けれど|けれども|ので|から|し)$/;
+
+        for (let i = 0; i < rawParts.length; i++) {
+            let part = rawParts[i];
+
+            // 音声認識の途中切れで文頭に孤立したゴミ助詞（例：「にいつものように」）を補正
+            if (merged.length > 0 || i > 0) {
+                part = part.replace(/^(?:に|を|が|は)(?=(?:いつも|今日|本日|昨日|明日|また|その|この|本人|家族|長男|長女|次男|次女|妻|夫|お話|会話|様子|体調|血圧|体温))/g, '');
+            }
+            if (!part) continue;
+
+            if (merged.length > 0) {
+                const prev = merged[merged.length - 1];
+                if (trailingIncompleteRe.test(prev)) {
+                    const sep = commaPauseRe.test(prev) && !part.startsWith('、') ? '、' : '';
+                    merged[merged.length - 1] = prev + sep + part;
+                    continue;
+                }
+            }
+            merged.push(part);
+        }
+        return merged;
+    }
+
     function toPoliteCareSentence(str) {
         let s = str.trim().replace(/^[・\-*●▪、,\s]+/, '');
         if (!s) return '';
+
+        // 話し言葉・口語表現を簡潔な介護記録表現（常体）へ統一
         s = s
+            .replace(/^今日(?=[^日]|$)/, '本日')
+            .replace(/お話が続かなくて、?/g, '会話が続かず、')
+            .replace(/お話が続かず/g, '会話が続かず')
+            .replace(/お話が/g, '会話が')
+            .replace(/返事をしてくれませんでした/g, '返答が得られなかった')
+            .replace(/返事をしてくれません/g, '返答が得られない様子であった')
+            .replace(/してくれませんでした$/g, '得られなかった')
+            .replace(/してくれません$/g, '得られない様子であった')
+            .replace(/訪問してきました$/g, '訪問した')
+            .replace(/行ってきました$/g, '訪問した')
+            .replace(/確認してきました$/g, '確認した')
+            .replace(/聞いてきました$/g, '聞き取った')
             .replace(/っておっしゃっていた|っておっしゃってた|って言っていた|って言ってた|って話していた|って話してた/g, 'と話されていた')
             .replace(/おっしゃっていた|おっしゃってた|言っていた|話していた|言ってた|話してた/g, '話されていた')
             .replace(/とのことです|とのことだ|だそうです|らしいです/g, 'とのこと')
-            .replace(/元気そうだった|元気そう|元気でした|元気だった/g, '活気があり体調良好な様子')
+            // 否定文（「元気そうではない」等）を誤変換しないよう先読みで除外
+            .replace(/(?:元気そうだった|元気そう|元気でした|元気だった)(?!ではな|じゃな|にな|なく|ない)/g, '活気があり体調良好な様子')
             .replace(/困ってる/g, '困っている')
+            .replace(/ていました$/g, 'ていた')
+            .replace(/ています$/g, 'ている')
+            .replace(/ませんでした$/g, 'なかった')
+            .replace(/ません$/g, 'ない')
+            .replace(/しました$/g, 'した')
+            .replace(/ました$/g, 'た')
             .replace(/してる$/g, 'している')
             .replace(/してた$/g, 'していた')
             .replace(/なかったです$/g, 'なかった')
             .replace(/でした$/g, 'であった')
             .replace(/だった$/g, 'であった')
             .replace(/あります$/g, 'あり')
-            .replace(/でした。$/g, 'であった。');
+            .replace(/でした。$/g, 'であった。')
+            .replace(/、{2,}/g, '、')
+            .replace(/、$/g, '');
+
         if (!/[。！？）\)]$/.test(s)) s += '。';
         return s;
     }
 
+    function autoResizeOutputBoxes() {
+        ['out-pattern1', 'out-pattern2'].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.style.height = 'auto';
+            const minH = 220;
+            el.style.height = Math.max(minH, el.scrollHeight + 6) + 'px';
+        });
+    }
+
     function buildLocalDualPatterns(rawText, typeStr) {
         const cleaned = normalizeCareVoiceText(rawText);
-        const rawSentences = cleaned
-            .split(/[。\n]+/)
+        const mergedClauses = mergeBrokenClauses(cleaned);
+        const rawSentences = mergedClauses
             .map(s => toPoliteCareSentence(s))
             .filter(Boolean);
 
@@ -1635,10 +2185,15 @@
         const voiceList = [];
         const actionList = [];
 
+        const voiceRe = /「.*」|話され|おっしゃ|訴え|希望|要望|意向|相談|満足|楽しみ|不安|心配|困って|不満|拒否|ありがたい|助かる|とのお話し|とのこと|了承を得|同意を得/;
+        const actionRe = /確認|調整|予定|連絡|報告|対応|依頼|指示|継続|様子観察|経過観察|お伝え|説明|提案|検討|手配|変更|更新|区変|区分変更|代行申請|過誤申立|情報提供|情報収集|共有|次回|来月|来週|主治医|事業所|相談員|サ責|ケアマネ|カンファレンス|課題|目標|役割|折り返/;
+
         sentences.forEach(s => {
-            if (/「.*」|話され|希望|要望|意向|相談|満足|楽しみ|不安|心配|困って|拒否|ありがたい|助かる|とのお話し|とのこと|家族|長女|長男|次女|次男|妻|夫|息子|娘|嫁|本人|キーパーソン/.test(s)) {
+            // 引用や明確な発言・意向がある場合は意向欄へ
+            if (voiceRe.test(s)) {
                 voiceList.push(s);
-            } else if (/確認|調整|予定|連絡|報告|対応|継続|様子観察|経過観察|お伝え|説明|提案|検討|手配|変更|更新|次回|来月|来週|主治医|事業所|相談員|サ責|ケアマネ|課題|目標|役割/.test(s)) {
+            } else if (actionRe.test(s)) {
+                // 「本人の〜を確認予定」など対応・方針が主の文は対応欄へ
                 actionList.push(s);
             } else {
                 stateList.push(s);
@@ -1694,7 +2249,19 @@
             const res = buildLocalDualPatterns(text, typeStr);
             out1.value = res.pattern1;
             out2.value = res.pattern2;
+            autoResizeOutputBoxes();
             window.showMessage(`✨ 「${typeStr}」の2パターンを作成しました！`);
+            document.getElementById('step3').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            return;
+        }
+
+        const key = getActiveApiKey();
+        if (!key) {
+            const fallback = buildLocalDualPatterns(text, typeStr);
+            out1.value = fallback.pattern1;
+            out2.value = fallback.pattern2;
+            autoResizeOutputBoxes();
+            window.showMessage("Gemini APIキーが未設定のため、ローカル即時モードで作成しました。\n（AI高精度モードを使う場合は右上の「⚙️ その他・設定」からキーを設定してください）");
             document.getElementById('step3').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             return;
         }
@@ -1703,7 +2270,6 @@
         out2.value = "AIで成形中です...";
 
         try {
-            const key = getActiveApiKey();
             const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${key}`;
             const prompt = `あなたは経験豊富な介護支援専門員（ケアマネジャー）の記録作成アシスタントです。
 以下の入力メモを元に、「${typeStr}」として介護ソフトや書類にそのまま貼り付けられる専門的で簡潔な文章を2パターン作成してください。
@@ -1738,12 +2304,14 @@ ${text}`;
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const result = await response.json();
             const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
             if (jsonText) {
                 const parsed = JSON.parse(jsonText);
                 out1.value = (parsed.pattern1 || '').trim();
                 out2.value = (parsed.pattern2 || '').replace(/【[^】]+】/g, '').replace(/^[・\-*●▪\s]+/gm, '').replace(/\n+/g, '').trim();
+                autoResizeOutputBoxes();
                 window.showMessage(`✨ AIが「${typeStr}」の2パターンを作成しました！`);
                 return;
             }
@@ -1752,11 +2320,62 @@ ${text}`;
             const fallback = buildLocalDualPatterns(text, typeStr);
             out1.value = fallback.pattern1;
             out2.value = fallback.pattern2;
+            autoResizeOutputBoxes();
             window.showMessage("通信エラーのため、ローカル即時モードで2パターンを作成しました。");
         }
     };
 
-    // 5.5 無料版Geminiで誤変換・バラバラ文脈を清書（API課金なし：プロンプト付きコピー＆Gemini起動）
+    // 5.5 無料版Geminiで誤変換・バラバラ文脈を清書（API課金なし：確実コピー＆モーダル案内）
+    function syncExecCopyFromElement(el) {
+        try {
+            el.focus();
+            el.select();
+            el.setSelectionRange(0, el.value.length);
+            return document.execCommand('copy');
+        } catch (e) {
+            return false;
+        }
+    }
+
+    window.copyGeminiPromptBox = async function(silent) {
+        const box = document.getElementById('gemini-prompt-box');
+        const statusEl = document.getElementById('gemini-copy-status');
+        if (!box || !box.value.trim()) return false;
+
+        // 1) まずユーザージェスチャー有効な同期タイミングで execCommand を試行
+        let copied = syncExecCopyFromElement(box);
+
+        // 2) Clipboard API でも確実に上書き試行
+        if (navigator.clipboard && window.isSecureContext) {
+            try {
+                await navigator.clipboard.writeText(box.value);
+                copied = true;
+            } catch (e) {}
+        }
+
+        if (statusEl) {
+            if (copied) {
+                statusEl.style.background = '#ecfdf5';
+                statusEl.style.borderColor = '#10b981';
+                statusEl.style.color = '#065f46';
+                statusEl.textContent = '✅ 清書用の指示文をクリップボードにコピーしました！下の「🚀 Geminiを開く」から貼り付けてください。';
+            } else {
+                statusEl.style.background = '#fffbeb';
+                statusEl.style.borderColor = '#f59e0b';
+                statusEl.style.color = '#92400e';
+                statusEl.textContent = '⚠️ ブラウザ制限で自動コピーできませんでした。下の枠内を選択して「Ctrl＋C」（または長押しコピー）してからGeminiへ貼り付けてください。';
+            }
+        }
+        if (!silent) {
+            window.showMessage(copied ? "📋 清書用の指示文をコピーしました！" : "⚠️ 下の枠内を「Ctrl＋C」でコピーしてください。");
+        }
+        return copied;
+    };
+
+    window.closeGeminiPolishModal = function() {
+        document.getElementById('gemini-polish-modal').classList.remove('active');
+    };
+
     window.openFreeGeminiPolish = async function() {
         const text = rawInput.value.trim();
         if (!text) {
@@ -1777,34 +2396,12 @@ ${text}`;
 【音声入力メモ】
 ${text}`;
 
-        let copied = false;
-        try {
-            if (navigator.clipboard && window.isSecureContext) {
-                await navigator.clipboard.writeText(promptText);
-                copied = true;
-            }
-        } catch (e) {}
+        const modal = document.getElementById('gemini-polish-modal');
+        const box = document.getElementById('gemini-prompt-box');
+        if (box) box.value = promptText;
+        if (modal) modal.classList.add('active');
 
-        if (!copied) {
-            try {
-                const tmp = document.createElement('textarea');
-                tmp.value = promptText;
-                tmp.style.position = 'fixed';
-                tmp.style.opacity = '0';
-                document.body.appendChild(tmp);
-                tmp.focus();
-                tmp.select();
-                copied = document.execCommand('copy');
-                document.body.removeChild(tmp);
-            } catch (e) {}
-        }
-
-        window.open('https://gemini.google.com/app', '_blank', 'noopener');
-        if (copied) {
-            window.showMessage("✨ 清書用の指示文と一緒にコピーしました！\n開いたGeminiの入力欄に「貼り付け」して送信してください。");
-        } else {
-            window.showMessage("Geminiを開きました。メモを貼り付けて清書をご依頼ください。");
-        }
+        await window.copyGeminiPromptBox(true);
     };
 
     // 6. ワンタッチコピー ＆ Keep・PCへ送る（スマホ共有） ＆ ファイル保存
@@ -1818,7 +2415,7 @@ ${text}`;
         try {
             if (navigator.clipboard && window.isSecureContext) {
                 await navigator.clipboard.writeText(textToCopy);
-                window.showMessage("📋 コピーしました！介護ソフトやメモに貼り付けてください。");
+                window.showMessage("📋 コピーしました！次の記録を書くときは「🗑️ 前の記録をクリア」を押してください。");
                 return;
             }
         } catch (e) {}
@@ -1829,7 +2426,7 @@ ${text}`;
             textarea.setSelectionRange(0, textToCopy.length);
             const ok = document.execCommand('copy');
             if (ok) {
-                window.showMessage("📋 コピーしました！介護ソフトやメモに貼り付けてください。");
+                window.showMessage("📋 コピーしました！次の記録を書くときは「🗑️ 前の記録をクリア」を押してください。");
                 return;
             }
         } catch (e) {}
@@ -1984,7 +2581,13 @@ ${text}`;
 
     window.closePairModal = function() {
         document.getElementById('pair-modal').classList.remove('active');
+        // まだ接続が成立していない待機状態のPeerを解放してリソースリークを防止
+        if (peerInstance && (!activeConn || !activeConn.open)) {
+            cleanupPeer();
+        }
     };
+
+    const PUBLIC_APP_URL = 'https://nikonikoweb2-lang.github.io/omakase-carelog/';
 
     function startHostPairing() {
         cleanupPeer();
@@ -2000,16 +2603,18 @@ ${text}`;
         statusEl.textContent = '⏳ 接続サーバーへ準備中...';
         qrContainer.innerHTML = '';
 
+        const isLocalPreview = /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname) || window.location.protocol === 'file:';
         const baseUrl = window.location.origin + window.location.pathname;
-        const pairUrl = `${baseUrl}?pair=${code}`;
+        // ローカルプレビュー中でもスマホのカメラからそのまま開けるよう、QRコードは公開版URLへ向ける
+        const qrPairUrl = isLocalPreview ? `${PUBLIC_APP_URL}?pair=${code}` : `${baseUrl}?pair=${code}`;
+        const localTestUrl = `${baseUrl}?pair=${code}`;
 
         const localhostNotice = document.getElementById('pair-localhost-notice');
         const testLink = document.getElementById('pair-test-link');
-        const isLocalPreview = /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname) || window.location.protocol === 'file:';
         if (localhostNotice && testLink) {
             if (isLocalPreview) {
                 localhostNotice.style.display = 'block';
-                testLink.href = pairUrl;
+                testLink.href = localTestUrl;
             } else {
                 localhostNotice.style.display = 'none';
             }
@@ -2018,7 +2623,7 @@ ${text}`;
         if (typeof QRCode !== 'undefined') {
             try {
                 new QRCode(qrContainer, {
-                    text: pairUrl,
+                    text: qrPairUrl,
                     width: 164,
                     height: 164,
                     colorDark: "#0f172a",
@@ -2140,6 +2745,218 @@ ${text}`;
         document.getElementById('more-menu-modal').classList.remove('active');
     };
 
+    // 介護専門辞書・定型文モーダル（標準166語 ＋ ユーザー独自辞書）
+    function refreshDictCategoryOptions() {
+        const catSelect = document.getElementById('dict-category-select');
+        if (!catSelect) return;
+        const currentVal = catSelect.value;
+        const customCats = loadCustomDict().map(item => item.category || 'マイ辞書');
+        const masterCats = CARE_MASTER_DICT.map(item => item[2]);
+        const allCats = [...new Set(['マイ辞書', ...customCats, ...masterCats])];
+        catSelect.innerHTML = '<option value="">すべてのカテゴリ</option>';
+        allCats.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c;
+            opt.textContent = c;
+            catSelect.appendChild(opt);
+        });
+        catSelect.value = currentVal;
+    }
+
+    window.openDictModal = function() {
+        updateDictCounts();
+        refreshDictCategoryOptions();
+        document.getElementById('dict-modal').classList.add('active');
+        window.renderDictList();
+    };
+    window.closeDictModal = function() {
+        document.getElementById('dict-modal').classList.remove('active');
+    };
+
+    window.addCustomDictEntry = function() {
+        const wordInput = document.getElementById('custom-dict-word');
+        const readingInput = document.getElementById('custom-dict-reading');
+        const catSelect = document.getElementById('custom-dict-category');
+        const word = (wordInput?.value || '').trim();
+        const reading = (readingInput?.value || '').trim();
+        const category = (catSelect?.value || 'マイ辞書').trim() || 'マイ辞書';
+
+        if (!word) {
+            window.showMessage("⚠️ 「正しい単語・定型文」を入力してください。");
+            if (wordInput) wordInput.focus();
+            return;
+        }
+
+        const list = loadCustomDict();
+        const exists = list.some(item => item.word === word && (item.reading || '') === reading);
+        if (exists) {
+            window.showMessage("ℹ️ 同じ単語・読みがすでにマイ辞書に登録されています。");
+            return;
+        }
+
+        list.unshift({ word, reading, category });
+        saveCustomDict(list);
+        if (wordInput) wordInput.value = '';
+        if (readingInput) readingInput.value = '';
+        refreshDictCategoryOptions();
+        window.renderDictList();
+        window.showMessage(`✅ マイ辞書に「${word}」を登録しました！`);
+    };
+
+    window.deleteCustomDictEntry = function(idx) {
+        const list = loadCustomDict();
+        if (idx < 0 || idx >= list.length) return;
+        const removed = list.splice(idx, 1)[0];
+        saveCustomDict(list);
+        refreshDictCategoryOptions();
+        window.renderDictList();
+        window.showMessage(`🗑️ マイ辞書から「${removed.word}」を削除しました。`);
+    };
+
+    window.importCustomDictCsv = function(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        event.target.value = '';
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const text = e.target.result || '';
+            const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            const list = loadCustomDict();
+            let added = 0;
+            lines.forEach(line => {
+                const cols = line.split(',').map(c => c.trim().replace(/^"|"$/g, ''));
+                if (!cols[0] || cols[0] === '単語') return;
+                const word = cols[0];
+                const reading = cols[1] || '';
+                const category = cols[2] || 'マイ辞書';
+                if (!list.some(item => item.word === word && (item.reading || '') === reading)) {
+                    list.unshift({ word, reading, category });
+                    added++;
+                }
+            });
+            saveCustomDict(list);
+            refreshDictCategoryOptions();
+            window.renderDictList();
+            window.showMessage(added > 0 ? `📥 CSVから${added}件をマイ辞書に追加しました！` : "ℹ️ 新規追加できる項目がありませんでした。");
+        };
+        reader.readAsText(file, 'UTF-8');
+    };
+
+    window.exportCustomDictCsv = function() {
+        const list = loadCustomDict();
+        if (list.length === 0) {
+            window.showMessage("保存するマイ辞書がまだありません。上のフォームから追加してください。");
+            return;
+        }
+        const rows = ['単語,読み,カテゴリ'];
+        list.forEach(item => {
+            rows.push(`${item.word},${item.reading || ''},${item.category || 'マイ辞書'}`);
+        });
+        const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        downloadTxtFile(rows.join('\n'), `おまかせケアログ_マイ辞書_${dateStr}.csv`);
+        window.showMessage(`📤 マイ辞書（${list.length}件）をCSV保存しました。`);
+    };
+
+    window.renderDictList = function() {
+        const q = (document.getElementById('dict-search-input')?.value || '').trim().toLowerCase();
+        const cat = document.getElementById('dict-category-select')?.value || '';
+        const listEl = document.getElementById('dict-list-container');
+        const countEl = document.getElementById('dict-count-label');
+        if (!listEl) return;
+
+        const customItems = loadCustomDict().map((item, idx) => ({
+            word: item.word,
+            reading: item.reading || '',
+            category: item.category || 'マイ辞書',
+            isCustom: true,
+            customIndex: idx
+        }));
+        const masterItems = CARE_MASTER_DICT.map(([word, reading, category]) => ({
+            word,
+            reading,
+            category,
+            isCustom: false,
+            customIndex: -1
+        }));
+
+        const allItems = [...customItems, ...masterItems];
+        const filtered = allItems.filter(item => {
+            if (cat && item.category !== cat) return false;
+            if (q && !item.word.toLowerCase().includes(q) && !item.reading.toLowerCase().includes(q) && !item.category.toLowerCase().includes(q)) return false;
+            return true;
+        });
+
+        if (countEl) countEl.textContent = `表示中：${filtered.length}件 ／ 全${allItems.length}語（マイ辞書：${customItems.length}語）`;
+        listEl.innerHTML = '';
+
+        filtered.forEach(item => {
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex;align-items:center;gap:6px;';
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'menu-item-btn';
+            btn.style.padding = '8px 12px';
+            btn.style.flex = '1';
+            if (item.isCustom) {
+                btn.style.background = '#f0f9ff';
+                btn.style.borderColor = '#bae6fd';
+            }
+            btn.onclick = () => window.insertDictWord(item.word);
+
+            const left = document.createElement('div');
+            const title = document.createElement('div');
+            title.textContent = (item.isCustom ? '★ ' : '') + item.word;
+            title.style.fontWeight = '700';
+            title.style.fontSize = '0.9rem';
+            const sub = document.createElement('small');
+            sub.textContent = `${item.reading ? item.reading + '　' : ''}[${item.category}]`;
+            left.appendChild(title);
+            left.appendChild(sub);
+
+            const badge = document.createElement('span');
+            badge.textContent = '＋挿入';
+            badge.style.fontSize = '0.78rem';
+            badge.style.color = 'var(--primary)';
+            badge.style.whiteSpace = 'nowrap';
+            badge.style.marginLeft = '8px';
+
+            btn.appendChild(left);
+            btn.appendChild(badge);
+            row.appendChild(btn);
+
+            if (item.isCustom) {
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'btn btn-danger-outline btn-small';
+                delBtn.textContent = '🗑️';
+                delBtn.title = 'マイ辞書から削除';
+                delBtn.style.cssText = 'min-height:42px;padding:6px 10px;flex-shrink:0;';
+                delBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    window.deleteCustomDictEntry(item.customIndex);
+                };
+                row.appendChild(delBtn);
+            }
+
+            listEl.appendChild(row);
+        });
+    };
+
+    window.insertDictWord = function(word) {
+        rawInput.value = rawInput.value + word;
+        baseTextBeforeSpeech = rawInput.value;
+        saveAuto(rawInput.value);
+        sendTextToPairedPeer(rawInput.value);
+        window.closeDictModal();
+        rawInput.focus();
+        window.showMessage(`📚 「${word}」を入力欄に挿入しました。`);
+    };
+
+    // 初期表示時の辞書語数・入力残存アラートを同期
+    updateDictCounts();
+    updateRemainingTextAlert();
+
     window.openPdfResource = function(kind) {
         window.closeMoreMenu();
         const files = {
@@ -2204,27 +3021,32 @@ ${text}`;
         window.showMessage("🔑 AI通信設定を保存しました。");
     };
 
-    // 9. コーチマーク（ガイドツアー：シンプル4ステップ）
+    // 9. コーチマーク（ガイドツアー：最新機能対応 5ステップ）
     const tourSteps = [
         {
             targetId: 'tour-step1-inputs',
-            title: '① 話す（またはスマホをマイク連携）',
-            desc: '「🎤 音声入力スタート」を押して話すだけで文字起こしされます。\nPCにマイクがない時は「📱 スマホをマイクにする」からQRコードを読むと、スマホで話した内容がPCへリアルタイムで届きます。'
+            title: '① 話す・クリア忘れ防止（スマホ連携もOK）',
+            desc: '「🎤 音声入力スタート」を押して話すだけで文字起こしされます（途中で無音になっても停止ボタンを押すまで待機します）。\n前の文章が残っているときは「消して新しく話す／続きに追加」の確認が出るため重複を防げます。PCにマイクがない時は「📱 スマホをマイクにする」でQR連携できます。'
         },
         {
             targetId: 'tour-step2-buttons',
-            title: '② 記録の種類を選ぶだけ',
-            desc: '「支援経過記録」「モニタリング」「担当者会議録」「その他テキスト」の4つから選ぶと、見出し付き（箇条書き）と平文の2パターンが一瞬で作られます。'
+            title: '② 記録の種類を選ぶだけ（166語辞書で自動補正）',
+            desc: '「支援経過記録」「モニタリング」「担当者会議録」「その他テキスト」の4つから選ぶと、介護専門辞書（166語＋マイ辞書）と文脈整理が働き、見出し付き（箇条書き）と平文の2パターンが一瞬で作られます。'
+        },
+        {
+            targetId: 'tour-step2-gemini',
+            title: '③ 無料AI（Gemini）でさらに綺麗に清書',
+            desc: '誤変換が多いときや複雑な文脈は、ここから無料版Geminiへ渡して清書できます。\n確認画面でコピー完了や個人情報チェックをしてから「🚀 Geminiを開く」で貼り付けるだけなので確実です。'
         },
         {
             targetId: 'tour-step3-outputs',
-            title: '③ コピーまたはKeep・PCへ送る',
-            desc: 'PCでは「📋 介護ソフトへワンタッチコピー」、スマホでは「📤 Keep・PCへ送る」からGoogle Keepやメールに1タップで送れます。'
+            title: '④ コピーまたはKeep・PCへ送る',
+            desc: 'PCでは「📋 介護ソフトへワンタッチコピー」、スマホでは「📤 Keep・PCへ送る」からGoogle Keepやメールに1タップで送れます。\n別の方の記録を始める前には「🗑️ 前の記録をクリア」でリセットできます。'
         },
         {
             targetId: 'tour-menu-btn',
-            title: '④ その他の便利な機能はこちら',
-            desc: 'Keepからの貼り付け、音声・テキスト読込、オフライン用HTMLの保存、PDFマニュアルやAI設定はすべて右上の「⚙️ その他・設定」にまとめています。'
+            title: '⑤ 介護専門辞書・マイ辞書登録やその他設定',
+            desc: '「📚 介護専門辞書・定型文（166語）」の確認・ワンタップ挿入・自分専用の辞書登録（CSV一括追加対応）や、Keep貼付、ファイル保存、PDFマニュアルはすべて右上の「⚙️ その他・設定」にまとめています。'
         }
     ];
 
@@ -2296,9 +3118,11 @@ ${text}`;
         tourPrevBtn.style.visibility = currentTourIndex === 0 ? 'hidden' : 'visible';
         tourNextBtn.textContent = currentTourIndex === tourSteps.length - 1 ? '完了 ✨' : '次へ ▶';
 
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        setTimeout(positionTourElements, 260);
-        positionTourElements();
+        target.scrollIntoView({ behavior: 'auto', block: 'center' });
+        requestAnimationFrame(() => {
+            positionTourElements();
+            setTimeout(positionTourElements, 120);
+        });
     }
 
     window.startTour = function() {
